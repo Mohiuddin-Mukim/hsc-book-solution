@@ -13,14 +13,16 @@ public final class AppContainer {
     public final AppDatabase database;
     public final bd.hscsolution.student.content.ContentRepository contentRepository;
     public final bd.hscsolution.student.commerce.CommerceRepository commerceRepository;
+    public final bd.hscsolution.student.device.DeviceRepository deviceRepository;
 
     public AppContainer(Context context) {
         ApiClient apiClient = new ApiClient(context);
         authManager = new AuthManager(context);
         AuthApi authApi = apiClient.authApi();
-        authRepository = new AuthRepository(authApi, authManager);
+        authRepository = new AuthRepository(authApi, authManager, context);
         database = AppDatabase.get(context);
         contentRepository = new bd.hscsolution.student.content.ContentRepository(apiClient, database);
         commerceRepository = new bd.hscsolution.student.commerce.CommerceRepository(apiClient);
+        deviceRepository = new bd.hscsolution.student.device.DeviceRepository(apiClient);
     }
 }

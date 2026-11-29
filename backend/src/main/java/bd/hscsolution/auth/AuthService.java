@@ -19,15 +19,17 @@ public class AuthService {
   private final SecurityProperties p;
   private final LoginRateLimiter limiter;
   private final AuditService audit;
+  private final DeviceService devices;
 
   public AuthService(JdbcTemplate db, PasswordEncoder encoder, JwtService jwt, SecurityProperties p,
-      LoginRateLimiter limiter, AuditService audit) {
+      LoginRateLimiter limiter, AuditService audit, DeviceService devices) {
     this.db = db;
     this.encoder = encoder;
     this.jwt = jwt;
     this.p = p;
     this.limiter = limiter;
     this.audit = audit;
+    this.devices = devices;
   }
 
   /**
@@ -106,6 +108,18 @@ public class AuthService {
         }
 
         UUID userId = (UUID) users.get(0).get("id");
+        String safeClientType = (clientType != null && !clientType.isBlank()) ? clientType : "UNKNOWN";
+        UUID deviceId = null;
+        if ("ANDROID".equalsIgnoreCase(safeClientType)) {
+            if (req.deviceId() == null || req.deviceId().isBlank())
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Device registration is required for Android login");
+            deviceId = devices.registerForLogin(userId,
+                    new DeviceDtos.LoginDeviceRequest(
+                            req.deviceId(), req.deviceName(),
+                            req.platform() == null || req.platform().isBlank() ? "ANDROID" : req.platform(),
+                            req.appVersion()));
+        }
+
         var roles = roles(userId);
         var perms = permissions(userId);
         String access = jwt.createAccessToken(userId.toString(), req.email(), roles, perms);
@@ -113,11 +127,13 @@ public class AuthService {
         String hash = Hashing.sha256(raw);
         Instant exp = Instant.now().plusSeconds(p.refreshTokenDays() * 86400L);
 
-        db.update("insert into refresh_token(user_id,token_hash,expires_at) values(?,?,?)", userId, hash,
-                java.sql.Timestamp.from(exp));
+        db.update("insert into refresh_token(user_id,token_hash,expires_at,device_id) values(?,?,?,?)", userId, hash,
+                java.sql.Timestamp.from(exp), deviceId);
 
-        String safeClientType = (clientType != null && !clientType.isBlank()) ? clientType : "UNKNOWN";
-        audit.record(userId, "LOGIN_SUCCESS", "APP_USER", userId, Map.of("clientType", safeClientType), null);
+        audit.record(userId, "LOGIN_SUCCESS", "APP_USER", userId,
+                deviceId == null ? Map.of("clientType", safeClientType)
+                        : Map.of("clientType", safeClientType, "deviceId", deviceId.toString()),
+                null);
         limiter.clear(key);
 
         String returned = "ANDROID".equalsIgnoreCase(safeClientType) ? raw : null;
@@ -132,11 +148,12 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is required");
         String h = Hashing.sha256(raw);
         var rows = db.query(
-                "select rt.id,rt.user_id,rt.expires_at,rt.revoked_at,u.email,u.status from refresh_token rt join app_user u on u.id=rt.user_id where rt.token_hash=?",
+                "select rt.id,rt.user_id,rt.device_id,rt.expires_at,rt.revoked_at,u.email,u.status from refresh_token rt join app_user u on u.id=rt.user_id where rt.token_hash=?",
                 (rs, n) -> {
                     Map<String, Object> m = new HashMap<>();
                     m.put("id", rs.getObject("id", UUID.class));
                     m.put("userId", rs.getObject("user_id", UUID.class));
+                    m.put("deviceId", rs.getObject("device_id", UUID.class));
                     m.put("expires", rs.getTimestamp("expires_at").toInstant());
                     m.put("revoked", rs.getTimestamp("revoked_at"));
                     m.put("email", rs.getString("email"));
@@ -150,6 +167,7 @@ public class AuthService {
                 || !"ACTIVE".equals(r.get("status")))
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is expired or revoked");
         UUID uid = (UUID) r.get("userId");
+        if (r.get("deviceId") instanceof UUID did) devices.touch(did);
         List<String> roles = roles(uid);
         List<String> permissions = permissions(uid);
         String access = jwt.createAccessToken(uid.toString(), (String) r.get("email"), roles, permissions);

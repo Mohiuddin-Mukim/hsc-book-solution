@@ -15,6 +15,8 @@ import ImportsPage from "./pages/ImportsPage";
 import CommercePage from "./pages/CommercePage";
 import ManualPaymentQueuePage from "./pages/ManualPaymentQueuePage";
 import ManualPaymentSettingsPage from "./pages/ManualPaymentSettingsPage";
+import DevicesSupportPage from "./pages/DevicesSupportPage";
+import DevicePolicyPage from "./pages/DevicePolicyPage";
 
 export default function App() {
   return (
@@ -47,17 +49,10 @@ export default function App() {
               <Route path="/imports" element={<ImportsPage />} />
             </Route>
             <Route element={<PermissionRoute permission="USER_READ" />}>
-              <Route
-                path="/users"
-                element={
-                  <GenericAdminPage
-                    title="Users & Devices"
-                    eyebrow="ACCESS"
-                    description="Manage editorial accounts, roles and device support workflows."
-                    items={["Users", "Roles", "Devices", "Audit events"]}
-                  />
-                }
-              />
+              <Route element={<PermissionRoute permission="DEVICE_RESET" />}>
+                <Route path="/users" element={<DevicesSupportPage />} />
+                <Route path="/users/device-policy" element={<DevicePolicyPage />} />
+              </Route>
             </Route>
             <Route
               element={<PermissionRoute permission="ENTITLEMENT_ADJUST" />}

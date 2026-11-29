@@ -146,6 +146,15 @@
             android:text="Transaction history"
             android:textAllCaps="false" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/devicesButton"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_gravity="end"
+            android:text="Account &amp; devices"
+            android:textAllCaps="false" />
+
     </LinearLayout>
 
     <!-- Subtle Section Divider -->

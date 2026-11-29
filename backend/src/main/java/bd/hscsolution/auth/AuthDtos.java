@@ -11,7 +11,11 @@ public final class AuthDtos {
 
     public record LoginRequest(
             @Email @NotBlank String email,
-            @NotBlank @Size(min = 8, max = 200) String password) {}
+            @NotBlank @Size(min = 8, max = 200) String password,
+            @Size(max = 128) String deviceId,
+            @Size(max = 120) String deviceName,
+            @Size(max = 20) String platform,
+            @Size(max = 40) String appVersion) {}
 
     public record LoginResponse(
             String accessToken,

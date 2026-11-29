@@ -26,7 +26,7 @@ public interface AuthApi {
 
     record RegisterRequest(String email, String password, String displayName, String preferredLanguage) {}
     record RegisterResponse(String userId, String email, String displayName, String status, String role, String preferredLanguage) {}
-    record LoginRequest(String email, String password) {}
+    record LoginRequest(String email, String password, String deviceId, String deviceName, String platform, String appVersion) {}
     record RefreshRequest(String refreshToken) {}
 
     record AuthResponse(

@@ -134,7 +134,7 @@ public final class ManifestDownloadWorker extends Worker {
 
             AuthManager auth = new AuthManager(c);
             OkHttpClient http = new OkHttpClient.Builder()
-                    .addInterceptor(new AuthInterceptor(auth))
+                    .addInterceptor(new AuthInterceptor(auth, c))
                     .connectTimeout(15, TimeUnit.SECONDS)
                     .readTimeout(60, TimeUnit.SECONDS)
                     .build();

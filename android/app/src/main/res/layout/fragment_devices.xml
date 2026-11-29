@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/surface">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Account &amp; devices" android:textSize="28sp" android:textStyle="bold"
+            android:textColor="@color/text_primary"/>
+        <TextView android:id="@+id/policyText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textSize="14sp" android:textColor="@color/text_secondary"/>
+        <TextView android:id="@+id/helpText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:padding="14dp"
+            android:text="We use a random app-generated installation ID to manage sessions. We do not use IMEI, MAC address, advertising ID, or other permanent hardware fingerprints."
+            android:textSize="13sp" android:lineSpacingExtra="3dp" android:textColor="@color/text_secondary"/>
+        <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:layout_marginTop="18dp" android:visibility="gone"/>
+        <TextView android:id="@+id/error" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:textColor="@color/error" android:visibility="gone"/>
+        <LinearLayout android:id="@+id/deviceList" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="14dp"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/signOutOthersButton"
+            android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="18dp"
+            android:text="Sign out other devices" android:textAllCaps="false" app:cornerRadius="13dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:text="Lost phone or compromised account?
+Use this button to end other active sessions. If you cannot access your account, contact support for an audited device reset."
+            android:textSize="13sp" android:lineSpacingExtra="3dp" android:textColor="@color/text_secondary"/>
+    </LinearLayout>
+</ScrollView>

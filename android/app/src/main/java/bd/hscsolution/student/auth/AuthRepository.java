@@ -1,20 +1,27 @@
 package bd.hscsolution.student.auth;
 
 import bd.hscsolution.student.network.ApiErrorMapper;
+import android.content.Context;
+import bd.hscsolution.student.BuildConfig;
 import bd.hscsolution.student.network.AuthApi;
 import retrofit2.Response;
 
 public final class AuthRepository {
     private final AuthApi api;
     private final AuthManager manager;
+    private final DeviceIdStore deviceIds;
 
-    public AuthRepository(AuthApi api, AuthManager manager) {
+    public AuthRepository(AuthApi api, AuthManager manager, Context context) {
         this.api = api;
         this.manager = manager;
+        this.deviceIds = new DeviceIdStore(context);
     }
 
     public AuthTokens login(String email, String password) throws Exception {
-        Response<AuthApi.AuthResponse> r = api.login(new AuthApi.LoginRequest(email, password)).execute();
+        String deviceId = deviceIds.getOrCreate();
+        String deviceName = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+        Response<AuthApi.AuthResponse> r = api.login(new AuthApi.LoginRequest(
+                email, password, deviceId, deviceName, "ANDROID", BuildConfig.VERSION_NAME)).execute();
         if (!r.isSuccessful()) throw ApiErrorMapper.from(r);
         return manager.saveResponse(r.body());
     }

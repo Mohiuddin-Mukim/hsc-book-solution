@@ -20,7 +20,7 @@ public final class ApiClient {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
         logging.setLevel(HttpLoggingInterceptor.Level.BASIC); // never BODY: avoids credentials/tokens in logs.
         OkHttpClient http = new OkHttpClient.Builder()
-                .addInterceptor(new AuthInterceptor(auth))
+                .addInterceptor(new AuthInterceptor(auth, context))
                 .authenticator(new SessionAuthenticator(auth, authApi))
                 .addInterceptor(logging)
                 .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
@@ -34,4 +34,5 @@ public final class ApiClient {
     public ContentApi contentApi() { return retrofit.create(ContentApi.class); }
 
     public bd.hscsolution.student.commerce.CommerceApi commerceApi(){ return retrofit.create(bd.hscsolution.student.commerce.CommerceApi.class); }
+    public bd.hscsolution.student.device.DeviceApi deviceApi(){ return retrofit.create(bd.hscsolution.student.device.DeviceApi.class); }
 }
