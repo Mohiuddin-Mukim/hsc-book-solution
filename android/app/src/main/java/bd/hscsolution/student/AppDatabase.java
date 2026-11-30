@@ -8,28 +8,43 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import bd.hscsolution.student.offline.*;
+import bd.hscsolution.student.analytics.AnalyticsEventEntity;
+import bd.hscsolution.student.analytics.AnalyticsEventDao;
 
 @Database(entities = {
         OfflineManifestEntity.class,
         OfflineResourceEntity.class,
-        OfflineContentEntity.class
-}, version = 5, exportSchema = false)
+        OfflineContentEntity.class,
+        AnalyticsEventEntity.class
+}, version = 6, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract OfflineManifestDao offlineManifestDao();
     public abstract OfflineResourceDao offlineResourceDao();
     public abstract OfflineContentDao offlineContentDao();
+    public abstract AnalyticsEventDao analyticsEventDao();
 
     private static volatile AppDatabase INSTANCE;
 
     public static AppDatabase get(Context context) {
         if (INSTANCE == null) synchronized (AppDatabase.class) {
             if (INSTANCE == null) INSTANCE = Room.databaseBuilder(
-                    context.getApplicationContext(), AppDatabase.class, "hsc_academic.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                            context.getApplicationContext(), AppDatabase.class, "hsc_academic.db")
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build();
         }
         return INSTANCE;
     }
+
+    static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS analytics_event_queue (" +
+                    "id TEXT NOT NULL PRIMARY KEY, " +
+                    "eventName TEXT NOT NULL, " +
+                    "eventTime TEXT NOT NULL, " +
+                    "propertiesJson TEXT NOT NULL, " +
+                    "createdAtEpochMs INTEGER NOT NULL)");
+        }
+    };
 
     static final Migration MIGRATION_4_5 = new Migration(4, 5) {
         @Override public void migrate(@NonNull SupportSQLiteDatabase db) {

@@ -2,20 +2,26 @@ package bd.hscsolution.student.network;
 
 import android.content.Context;
 import bd.hscsolution.student.BuildConfig;
+import bd.hscsolution.student.analytics.AnalyticsApi;
 import bd.hscsolution.student.auth.AuthManager;
+import bd.hscsolution.student.commerce.CommerceApi;
+import bd.hscsolution.student.content.ContentApi;
+import bd.hscsolution.student.device.DeviceApi;
 import okhttp3.OkHttpClient;
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
-import bd.hscsolution.student.content.ContentApi;
 
 public final class ApiClient {
     private final Retrofit retrofit;
+
     public ApiClient(Context context) {
         AuthManager auth = new AuthManager(context);
         // First Retrofit instance is used only for auth endpoints by the authenticator.
-        Retrofit authRetrofit = new Retrofit.Builder().baseUrl(BuildConfig.API_BASE_URL)
-                .addConverterFactory(GsonConverterFactory.create()).build();
+        Retrofit authRetrofit = new Retrofit.Builder()
+                .baseUrl(BuildConfig.API_BASE_URL)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
         AuthApi authApi = authRetrofit.create(AuthApi.class);
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
         logging.setLevel(HttpLoggingInterceptor.Level.BASIC); // never BODY: avoids credentials/tokens in logs.
@@ -27,12 +33,30 @@ public final class ApiClient {
                 .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
                 .writeTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
                 .build();
-        retrofit = new Retrofit.Builder().baseUrl(BuildConfig.API_BASE_URL)
-                .client(http).addConverterFactory(GsonConverterFactory.create()).build();
+        retrofit = new Retrofit.Builder()
+                .baseUrl(BuildConfig.API_BASE_URL)
+                .client(http)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
     }
-    public AuthApi authApi() { return retrofit.create(AuthApi.class); }
-    public ContentApi contentApi() { return retrofit.create(ContentApi.class); }
 
-    public bd.hscsolution.student.commerce.CommerceApi commerceApi(){ return retrofit.create(bd.hscsolution.student.commerce.CommerceApi.class); }
-    public bd.hscsolution.student.device.DeviceApi deviceApi(){ return retrofit.create(bd.hscsolution.student.device.DeviceApi.class); }
+    public AuthApi authApi() {
+        return retrofit.create(AuthApi.class);
+    }
+
+    public ContentApi contentApi() {
+        return retrofit.create(ContentApi.class);
+    }
+
+    public CommerceApi commerceApi() {
+        return retrofit.create(CommerceApi.class);
+    }
+
+    public DeviceApi deviceApi() {
+        return retrofit.create(DeviceApi.class);
+    }
+
+    public AnalyticsApi analyticsApi() {
+        return retrofit.create(AnalyticsApi.class);
+    }
 }

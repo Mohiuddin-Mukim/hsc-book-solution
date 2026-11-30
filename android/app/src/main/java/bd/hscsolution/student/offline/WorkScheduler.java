@@ -8,6 +8,13 @@ import java.util.UUID;
 public final class WorkScheduler {
     private WorkScheduler() {}
 
+    public static void scheduleAnalyticsUpload(Context context) {
+        Constraints constraints = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(bd.hscsolution.student.analytics.AnalyticsUploadWorker.class, 15, java.util.concurrent.TimeUnit.MINUTES)
+                .setConstraints(constraints).build();
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork("analytics-upload", ExistingPeriodicWorkPolicy.KEEP, request);
+    }
+
     public static void scheduleBaselineSync(Context context) {
         Constraints constraints = new Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED).build();

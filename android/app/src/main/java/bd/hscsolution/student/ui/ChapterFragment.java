@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import bd.hscsolution.student.HscApplication;
+import bd.hscsolution.student.analytics.AnalyticsTracker;
 import bd.hscsolution.student.R;
 import bd.hscsolution.student.content.*;
 
@@ -35,6 +36,7 @@ public final class ChapterFragment extends Fragment {
         final ChapterAdapter[] adapterHolder = new ChapterAdapter[1];
         ChapterAdapter adapter=new ChapterAdapter(new ChapterAdapter.Listener() {
             @Override public void onClick(CatalogModels.ChapterItem item) {
+                AnalyticsTracker.get(requireContext()).track("CHAPTER_READ", java.util.Map.of("chapterId", item.id()));
                 Bundle b=new Bundle();b.putString("chapterId",item.id());b.putString("chapterName",item.title());
                 Navigation.findNavController(view).navigate(R.id.action_chapter_to_questions,b);
             }
@@ -46,10 +48,12 @@ public final class ChapterFragment extends Fragment {
                         .observe(getViewLifecycleOwner(), info -> {
                             if(info==null)return;
                             if(info.getState()==WorkInfo.State.SUCCEEDED) {
+                                AnalyticsTracker.get(requireContext()).track("DOWNLOAD_COMPLETED", java.util.Map.of("scopeType", "CHAPTER", "chapterId", item.id()));
                                 button.setEnabled(false); button.setText(R.string.offline_complete);
                                 activeDownloads.remove(item.id());
                                 adapterHolder[0].markDownloaded(item.id());
                             } else if(info.getState()==WorkInfo.State.FAILED) {
+                                AnalyticsTracker.get(requireContext()).track("DOWNLOAD_FAILED", java.util.Map.of("scopeType", "CHAPTER", "chapterId", item.id()));
                                 activeDownloads.remove(item.id());
                                 adapterHolder[0].markFailed(item.id());
                             } else if(info.getState()==WorkInfo.State.CANCELLED) {

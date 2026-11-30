@@ -3,6 +3,7 @@ package bd.hscsolution.commerce;
 import bd.hscsolution.catalog.repository.BookRepository;
 import bd.hscsolution.catalog.repository.ChapterRepository;
 import bd.hscsolution.security.AuditService;
+import bd.hscsolution.analytics.AnalyticsService;
 import jakarta.transaction.Transactional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
@@ -20,13 +21,15 @@ public class CommerceService {
     private final AuditService audit;
     private final BookRepository books;
     private final ChapterRepository chapters;
+    private final AnalyticsService analytics;
 
-    public CommerceService(JdbcTemplate db, PaymentProvider provider, AuditService audit, BookRepository books, ChapterRepository chapters) {
+    public CommerceService(JdbcTemplate db, PaymentProvider provider, AuditService audit, BookRepository books, ChapterRepository chapters, AnalyticsService analytics) {
         this.db = db;
         this.provider = provider;
         this.audit = audit;
         this.books = books;
         this.chapters = chapters;
+        this.analytics = analytics;
     }
 
     private static ResponseStatusException bad(String m) {
@@ -102,6 +105,7 @@ public class CommerceService {
     public CommerceDtos.CheckoutResponse checkout(UUID userId, CommerceDtos.CheckoutRequest r) {
         CommerceDtos.PlanResponse p = getPlan(r.planId());
         if (!p.active()) throw bad("Plan is inactive");
+        analytics.recordServerEvent(userId,"SUBSCRIPTION_FUNNEL",Map.of("stage","CHECKOUT_STARTED","planId",p.id().toString()));
         db.update("update subscription set status='EXPIRED' where user_id=? and plan_id=? and status='ACTIVE' and ends_at<=now()", userId, p.id());
         var active = db.query("select o.id,o.order_code,o.status,o.amount_minor,o.currency from subscription s join customer_order o on o.id=s.order_id where s.user_id=? and s.plan_id=? and s.status='ACTIVE' and s.ends_at>now() limit 1", (rs,i)->new Object[]{rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getLong(4),rs.getString(5)}, userId,p.id());
         if(!active.isEmpty()){Object[] x=active.get(0);return new CommerceDtos.CheckoutResponse((UUID)x[0],(String)x[1],((Number)x[3]).longValue(),(String)x[4],(String)x[2],provider.name(),null,null,true);}

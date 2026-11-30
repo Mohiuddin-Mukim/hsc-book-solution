@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import bd.hscsolution.student.HscApplication;
+import bd.hscsolution.student.analytics.AnalyticsTracker;
 import bd.hscsolution.student.R;
 import bd.hscsolution.student.content.*;
 import java.util.*;
@@ -72,6 +73,7 @@ public final class SearchFragment extends Fragment {
                 var d = ok.data();
                 List<CatalogModels.SearchResult> rows = d.content() == null ? List.of() : d.content();
                 adapter.submit(rows);
+                if (rows.isEmpty()) AnalyticsTracker.get(requireContext()).track("SEARCH_NO_RESULT", java.util.Map.of("query", query.getText() == null ? "" : query.getText().toString().trim()));
                 error.setVisibility(View.GONE);
                 empty.setText(rows.isEmpty() ? getString(R.string.search_no_results) : "");
                 empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);

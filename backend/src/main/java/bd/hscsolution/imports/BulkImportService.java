@@ -5,6 +5,7 @@ import bd.hscsolution.catalog.repository.*;
 import bd.hscsolution.media.MediaDtos;
 import bd.hscsolution.media.MediaService;
 import bd.hscsolution.security.AuditService;
+import bd.hscsolution.analytics.AnalyticsService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,12 +50,13 @@ public class BulkImportService {
     private final MediaService media;
     private final AuditService audit;
     private final TransactionTemplate tx;
+    private final AnalyticsService analytics;
 
     public BulkImportService(JdbcTemplate db, ObjectMapper mapper, ImportProperties props, ChapterRepository chapters,
                              QuestionRepository questions, QuestionVersionRepository qVersions, SolutionRepository solutions,
                              SolutionVersionRepository sVersions, SolutionStepRepository steps, TagRepository tags,
                              QuestionTagRepository questionTags, McqOptionRepository options, McqExplanationRepository explanations,
-                             MediaService media, AuditService audit, org.springframework.transaction.PlatformTransactionManager txManager) {
+                             MediaService media, AuditService audit, org.springframework.transaction.PlatformTransactionManager txManager, AnalyticsService analytics) {
         this.db = db;
         this.mapper = mapper;
         this.props = props;
@@ -70,6 +72,7 @@ public class BulkImportService {
         this.explanations = explanations;
         this.media = media;
         this.audit = audit;
+        this.analytics = analytics;
         this.tx = new TransactionTemplate(txManager);
     }
 
@@ -102,6 +105,7 @@ public class BulkImportService {
             stageRows(id, rows);
             db.update("update import_job set status='READY',total_rows=(select count(*) from import_row where import_job_id=?),updated_at=now() where id=?", id, id);
             audit.record(actor, "IMPORT_STAGED", "IMPORT_JOB", id, null, Map.of("sourceType", sourceType, "rows", rows.size(), "dryRun", dryRun));
+            analytics.recordServerEvent(actor,"IMPORT_OUTCOME",Map.of("status","STAGED","rows",rows.size()));
             return job(id);
         } catch (IOException e) {
             db.update("update import_job set status='FAILED',updated_at=now() where id=?", id);
@@ -165,6 +169,7 @@ public class BulkImportService {
         db.update("update import_job set status=?,success_rows=?,error_rows=?,committed_at=case when ? in ('COMMITTED','PARTIAL') then now() else committed_at end,updated_at=now() where id=?",
                 status, created + versions + skipped, failed, status, jobId);
         audit.record(actor, "IMPORT_COMMIT", "IMPORT_JOB", jobId, null, Map.of("created", created, "versions", versions, "skipped", skipped, "failed", failed));
+        analytics.recordServerEvent(actor,"IMPORT_OUTCOME",Map.of("status",status,"successRows",created+versions+skipped,"errorRows",failed));
         return new ImportDtos.CommitResponse(job(jobId), created, versions, skipped, failed);
     }
 

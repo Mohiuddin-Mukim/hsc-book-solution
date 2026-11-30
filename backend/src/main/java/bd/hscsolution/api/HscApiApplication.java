@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @SpringBootApplication(scanBasePackages = "bd.hscsolution")
@@ -22,6 +23,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EntityScan(basePackages = "bd.hscsolution")
 @EnableConfigurationProperties({ImportProperties.class, OfflineProperties.class})
 @ConfigurationPropertiesScan("bd.hscsolution")
+@EnableScheduling
 public class HscApiApplication {
     public static void main(String[] args) {
         SpringApplication.run(HscApiApplication.class, args);

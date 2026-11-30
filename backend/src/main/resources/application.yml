@@ -97,3 +97,11 @@ commerce:
     portal-base-url: ${MANUAL_PAYMENT_PORTAL_BASE_URL:http://localhost:5174}
     support-whatsapp-url: ${MANUAL_PAYMENT_SUPPORT_WHATSAPP_URL:}
     portal-ttl-minutes: ${MANUAL_PAYMENT_PORTAL_TTL_MINUTES:30}
+
+analytics:
+  max-batch-size: ${ANALYTICS_MAX_BATCH_SIZE:100}
+  max-property-bytes: ${ANALYTICS_MAX_PROPERTY_BYTES:8192}
+  raw-event-retention-days: ${ANALYTICS_RAW_EVENT_RETENTION_DAYS:90}
+  aggregate-retention-days: ${ANALYTICS_AGGREGATE_RETENTION_DAYS:730}
+  max-past-days: ${ANALYTICS_MAX_PAST_DAYS:7}
+  max-future-minutes: ${ANALYTICS_MAX_FUTURE_MINUTES:5}

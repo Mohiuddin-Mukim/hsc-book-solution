@@ -38,44 +38,63 @@ public class ManualPaymentService {
         return new CommerceDtos.ManualPortalCreateResponse(base + "?token=" + token, expires.toString());
     }
 
+    /**
+     * Returns the current state for this user + plan.
+     *
+     * Important: an old APPROVED request must not permanently block the portal.
+     * Once its entitlement has expired, the next portal visit must return NEW so
+     * the student can submit a fresh manual payment request. Conversely, an
+     * active entitlement must win even if a later request was rejected.
+     */
     public CommerceDtos.ManualPortalResponse portal(String token) {
         PortalContext c = context(token);
         CommerceDtos.PlanResponse p = commerce.getPlan(c.planId());
 
+        var activeRows = db.query(
+            "select max(s.ends_at) " +
+            "from subscription s join customer_order o on o.id=s.order_id " +
+            "where o.user_id=? and o.plan_id=? and s.status='ACTIVE' and s.ends_at>now()",
+            (rs, i) -> rs.getObject(1, OffsetDateTime.class),
+            c.userId(), c.planId());
+
+        OffsetDateTime activeUntil = activeRows.isEmpty() ? null : activeRows.get(0);
+        boolean active = activeUntil != null;
+
+        String status = active ? "APPROVED" : "NEW";
+        String ref = null, sender = null, trx = null, applied = null, reviewed = null,
+               rejection = null, message = null;
+
+        // Only PENDING/REJECTED requests should drive a non-active portal state.
+        // An expired APPROVED request is intentionally ignored so a new payment
+        // can be submitted for the same package.
         var rows = db.query(
             "select m.reference_code,m.status,m.sender_mobile,m.transaction_id,m.created_at," +
-            "m.reviewed_at,m.rejection_reason,m.admin_message," +
-            "case when exists (select 1 from subscription s where s.order_id=m.order_id and s.status='ACTIVE' and s.ends_at>now()) then 'ACTIVE' else 'NONE' end," +
-            "(select max(s.ends_at) from subscription s where s.order_id=m.order_id and s.status='ACTIVE' and s.ends_at>now()) " +
-            "from manual_payment_request m where m.user_id=? and m.plan_id=? order by m.created_at desc limit 1",
-            (rs,i) -> new Object[] {
+            "m.reviewed_at,m.rejection_reason,m.admin_message " +
+            "from manual_payment_request m " +
+            "where m.user_id=? and m.plan_id=? and m.status in ('PENDING','REJECTED') " +
+            "order by m.created_at desc limit 1",
+            (rs, i) -> new Object[] {
                 rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getObject(5, OffsetDateTime.class), rs.getObject(6, OffsetDateTime.class),
-                rs.getString(7), rs.getString(8), rs.getString(9),
-                rs.getObject(10, OffsetDateTime.class)
+                rs.getString(7), rs.getString(8)
             }, c.userId(), c.planId());
 
-        String status = "NEW";
-        String ref = null, sender = null, trx = null, applied = null, reviewed = null, rejection = null, message = null;
-        String access = "NONE", expires = null;
-
-        if (!rows.isEmpty()) {
+        if (!active && !rows.isEmpty()) {
             Object[] x = rows.get(0);
-            status = (String)x[1];
-            ref = (String)x[0];
-            sender = (String)x[2];
-            trx = (String)x[3];
-            applied = toString((OffsetDateTime)x[4]);
-            reviewed = toString((OffsetDateTime)x[5]);
-            rejection = (String)x[6];
-            message = (String)x[7];
-            access = (String)x[8];
-            expires = toString((OffsetDateTime)x[9]);
+            status = (String) x[1];
+            ref = (String) x[0];
+            sender = (String) x[2];
+            trx = (String) x[3];
+            applied = toString((OffsetDateTime) x[4]);
+            reviewed = toString((OffsetDateTime) x[5]);
+            rejection = (String) x[6];
+            message = (String) x[7];
         }
 
         return new CommerceDtos.ManualPortalResponse(
             ref, status, p.name(), p.salePriceMinor(), p.currency(), p.durationDays(),
-            access, expires, sender, trx, applied, reviewed, rejection, message,
+            active ? "ACTIVE" : "NONE", active ? toString(activeUntil) : null,
+            sender, trx, applied, reviewed, rejection, message,
             props.supportWhatsappUrl(), channels()
         );
     }

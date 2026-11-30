@@ -17,6 +17,7 @@ import ManualPaymentQueuePage from "./pages/ManualPaymentQueuePage";
 import ManualPaymentSettingsPage from "./pages/ManualPaymentSettingsPage";
 import DevicesSupportPage from "./pages/DevicesSupportPage";
 import DevicePolicyPage from "./pages/DevicePolicyPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
 
 export default function App() {
   return (
@@ -87,17 +88,7 @@ export default function App() {
               />
             </Route>
             <Route element={<PermissionRoute permission="ANALYTICS_READ" />}>
-              <Route
-                path="/analytics"
-                element={
-                  <GenericAdminPage
-                    title="Analytics"
-                    eyebrow="INSIGHTS"
-                    description="Editorial and product reporting surface."
-                    items={["Content throughput", "Review SLA", "Usage"]}
-                  />
-                }
-              />
+              <Route path="/analytics" element={<AnalyticsPage />} />
             </Route>
             <Route element={<PermissionRoute permission="ROLE_MANAGE" />}>
               <Route
