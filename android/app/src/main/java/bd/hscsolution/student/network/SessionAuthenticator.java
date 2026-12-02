@@ -19,10 +19,19 @@ public final class SessionAuthenticator implements Authenticator {
         try {
             var current = manager.load();
             if (current == null) return null;
+            String failedAccess = response.request().header("Authorization");
+            String currentAccess = current.accessToken() == null ? null : "Bearer " + current.accessToken();
+            // Another request may already have rotated the refresh token while this 401 was in flight.
+            // Reuse the newly stored access token instead of rotating the old refresh token again.
+            if (failedAccess != null && currentAccess != null && !failedAccess.equals(currentAccess)) {
+                return response.request().newBuilder().header("Authorization", currentAccess).build();
+            }
             var refreshed = api.refresh(new AuthApi.RefreshRequest(current.refreshToken())).execute();
             if (!refreshed.isSuccessful() || refreshed.body() == null) {
-                manager.clear();
-                SessionEvents.notifyExpired();
+                if (refreshed.code() == 401 || refreshed.code() == 403) {
+                    manager.clear();
+                    SessionEvents.notifyExpired();
+                }
                 return null;
             }
             manager.saveResponse(refreshed.body());

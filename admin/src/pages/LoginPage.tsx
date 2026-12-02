@@ -1,18 +1,26 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { login } from "../api/http";
+import { googleLogin, login } from "../api/http";
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
+  const googleRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const g=(window as any).google; if(!g || !googleRef.current) return;
+    g.accounts.id.initialize({client_id: import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID, callback: async (r:any)=>{ try{ await googleLogin(r.credential); nav("/"); } catch(e){ setError(e instanceof Error?e.message:"Google sign-in failed"); } }});
+    g.accounts.id.renderButton(googleRef.current,{theme:"outline",size:"large",width:320,text:"continue_with"});
+  }, [nav]);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
+    const normalized=email.trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,63}$/.test(normalized)){ setError("Enter a valid email address."); setBusy(false); return; }
     try {
-      await login(email, password);
+      await login(normalized, password);
       nav("/");
     } catch (x) {
       setError(x instanceof Error ? x.message : "Login failed");
@@ -50,6 +58,7 @@ export default function LoginPage() {
           </div>
         )}
         <button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <div ref={googleRef} style={{ marginTop: 12, display: "flex", justifyContent: "center" }} />
       </form>
     </main>
   );

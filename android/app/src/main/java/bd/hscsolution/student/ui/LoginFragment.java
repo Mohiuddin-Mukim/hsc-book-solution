@@ -11,48 +11,104 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
-import bd.hscsolution.student.AppContainer;
 import bd.hscsolution.student.HscApplication;
 import bd.hscsolution.student.R;
 import bd.hscsolution.student.auth.AuthState;
 import bd.hscsolution.student.auth.AuthViewModel;
 import bd.hscsolution.student.auth.AuthViewModelFactory;
+import bd.hscsolution.student.auth.GoogleSignInManager;
 
 public final class LoginFragment extends Fragment {
     private AuthViewModel vm;
     private EditText email, password;
     private Button login;
+    private View googleSignInButton;
     private ProgressBar progress;
     private TextView error;
 
-    public LoginFragment() { super(R.layout.fragment_login); }
+    public LoginFragment() {
+        super(R.layout.fragment_login);
+    }
 
-    @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         super.onViewCreated(view, state);
         email = view.findViewById(R.id.emailInput);
         password = view.findViewById(R.id.passwordInput);
         login = view.findViewById(R.id.loginButton);
+        googleSignInButton = view.findViewById(R.id.googleSignInButton);
         progress = view.findViewById(R.id.loginProgress);
         error = view.findViewById(R.id.errorText);
-        vm = new ViewModelProvider(requireActivity(),
-                new AuthViewModelFactory(((HscApplication) requireActivity().getApplication()).container().authRepository))
-                .get(AuthViewModel.class);
 
-        view.findViewById(R.id.createAccountButton).setOnClickListener(
-                v -> Navigation.findNavController(v).navigate(R.id.action_login_to_register));
+        vm = new ViewModelProvider(
+                requireActivity(),
+                new AuthViewModelFactory(((HscApplication) requireActivity().getApplication()).container().authRepository)
+        ).get(AuthViewModel.class);
+
+        view.findViewById(R.id.createAccountButton).setOnClickListener(v -> {
+            error.setText("");
+            Navigation.findNavController(v).navigate(R.id.action_login_to_register);
+        });
+
+        googleSignInButton.setOnClickListener(v -> {
+            error.setText("");
+            setLoading(true);
+            String clientId = getString(R.string.google_web_client_id);
+
+            new GoogleSignInManager(requireContext(), clientId).signIn(
+                    requireActivity(),
+                    new GoogleSignInManager.Callback() {
+                        @Override
+                        public void success(String idToken) {
+                            if (!isAdded()) return;
+                            requireActivity().runOnUiThread(() -> {
+                                if (!isAdded()) return;
+                                vm.googleLogin(idToken);
+                            });
+                        }
+
+                        @Override
+                        public void error(String message) {
+                            if (!isAdded()) return;
+                            requireActivity().runOnUiThread(() -> {
+                                if (!isAdded()) return;
+                                setLoading(false);
+                                error.setText(message);
+                            });
+                        }
+                    }
+            );
+        });
 
         login.setOnClickListener(v -> {
             error.setText("");
-            if (email.getText().toString().trim().isEmpty() || password.getText().toString().isEmpty()) {
+            String emailText = email.getText().toString().trim();
+            String passwordText = password.getText().toString();
+            if (emailText.isEmpty() || passwordText.isEmpty()) {
                 error.setText("Email and password are required.");
                 return;
             }
-            vm.login(email.getText().toString(), password.getText().toString());
+            vm.login(emailText, passwordText);
         });
+
         vm.state().observe(getViewLifecycleOwner(), s -> {
-            if (s instanceof AuthState.Loading) { progress.setVisibility(View.VISIBLE); login.setEnabled(false); }
-            else { progress.setVisibility(View.GONE); login.setEnabled(true); }
-            if (s instanceof AuthState.Error e) error.setText(e.message());
+            if (s instanceof AuthState.Loading) {
+                setLoading(true);
+            } else if (s instanceof AuthState.SignedIn) {
+                setLoading(false);
+                error.setText("");
+            } else if (s instanceof AuthState.Error e) {
+                setLoading(false);
+                error.setText(e.message());
+            } else {
+                setLoading(false);
+            }
         });
+    }
+
+    private void setLoading(boolean isLoading) {
+        progress.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+        login.setEnabled(!isLoading);
+        googleSignInButton.setEnabled(!isLoading);
     }
 }

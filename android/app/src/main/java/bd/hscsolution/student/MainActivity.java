@@ -60,7 +60,7 @@ public final class MainActivity extends AppCompatActivity {
         super.onResume();
         try {
             if (((HscApplication) getApplication()).container().authManager.accessTokenExpired())
-                authViewModel.sessionExpired();
+                authViewModel.restore();
         } catch (Exception ignored) {}
     }
 }

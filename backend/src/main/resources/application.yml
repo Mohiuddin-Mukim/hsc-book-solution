@@ -41,6 +41,7 @@ hsc:
     bootstrap-admin-name: ${BOOTSTRAP_ADMIN_NAME:Super Admin}
     login-rate-limit: ${LOGIN_RATE_LIMIT:5}
     login-rate-window-seconds: ${LOGIN_RATE_WINDOW_SECONDS:900}
+    google-web-client-id: ${GOOGLE_WEB_CLIENT_ID:292628230449-g23f0nav1094simmlsmbep1a5atdn96g.apps.googleusercontent.com}
 
 
   import:

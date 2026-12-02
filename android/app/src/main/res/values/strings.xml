@@ -34,4 +34,6 @@
     <string name="offline_downloading">Downloading…</string>
     <string name="offline_complete">Downloaded</string>
     <string name="offline_failed">Download failed</string>
+    <string name="google_sign_in">Continue with Google</string>
+    <string name="google_web_client_id">292628230449-g23f0nav1094simmlsmbep1a5atdn96g.apps.googleusercontent.com</string>
 </resources>

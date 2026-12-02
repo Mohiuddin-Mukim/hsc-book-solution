@@ -42,6 +42,13 @@ public final class AuthManager {
         }
     }
 
+    public boolean hasRefreshToken() {
+        try {
+            AuthTokens t=store.load();
+            return t != null && t.refreshToken()!=null && !t.refreshToken().isBlank();
+        } catch (Exception e) { return false; }
+    }
+
     public boolean accessTokenExpired() {
         try {
             AuthTokens t = store.load();

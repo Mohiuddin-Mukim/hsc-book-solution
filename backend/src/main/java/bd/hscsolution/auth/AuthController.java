@@ -37,13 +37,22 @@ public class AuthController {
         return out;
     }
 
+    @PostMapping("/google")
+    public AuthDtos.LoginResponse google(@Valid @RequestBody AuthDtos.GoogleLoginRequest req, HttpServletRequest r, HttpServletResponse s) {
+        var out = service.googleLogin(req, clientIp(r), r.getHeader("X-Client-Type"));
+        if (out.refreshToken() != null) {
+            s.addHeader("Set-Cookie", "refresh_token=" + out.refreshToken() + "; Path=/api/v1/auth; HttpOnly; SameSite=Lax");
+        }
+        return out;
+    }
+
     @PostMapping("/refresh")
     public AuthDtos.LoginResponse refresh(@RequestBody(required = false) AuthDtos.RefreshRequest body, @CookieValue(name = "refresh_token", required = false) String cookie, HttpServletRequest r, HttpServletResponse s) {
         String raw = "ANDROID".equalsIgnoreCase(r.getHeader("X-Client-Type")) ? (body == null ? null : body.refreshToken()) : cookie;
         var out = service.refresh(raw);
         if (!"ANDROID".equalsIgnoreCase(r.getHeader("X-Client-Type"))) {
             s.addHeader("Set-Cookie", "refresh_token=" + out.refreshToken() + "; Path=/api/v1/auth; HttpOnly; SameSite=Lax");
-            return new AuthDtos.LoginResponse(out.accessToken(), null, out.expiresAt(), out.userId(), out.email(), out.roles(), out.permissions());
+            return new AuthDtos.LoginResponse(out.accessToken(), null, out.expiresAt(), out.userId(), out.email(), out.roles(), out.permissions(), out.preferredVersion());
         }
         return out;
     }

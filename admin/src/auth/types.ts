@@ -4,6 +4,7 @@ export type AuthUser = {
   displayName: string;
   roles: string[];
   permissions: string[];
+  preferredVersion?: "BANGLA_VERSION" | "ENGLISH_VERSION";
 };
 export type LoginResponse = {
   accessToken: string;
@@ -13,4 +14,5 @@ export type LoginResponse = {
   email: string;
   roles: string[];
   permissions: string[];
+  preferredVersion?: "BANGLA_VERSION" | "ENGLISH_VERSION";
 };

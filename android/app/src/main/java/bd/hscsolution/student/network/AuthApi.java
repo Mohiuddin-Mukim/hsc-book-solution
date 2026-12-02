@@ -17,6 +17,10 @@ public interface AuthApi {
     Call<AuthResponse> login(@Body LoginRequest request);
 
     @Headers("X-Client-Type: ANDROID")
+    @POST("auth/google")
+    Call<AuthResponse> google(@Body GoogleLoginRequest request);
+
+    @Headers("X-Client-Type: ANDROID")
     @POST("auth/refresh")
     Call<AuthResponse> refresh(@Body RefreshRequest request);
 
@@ -24,10 +28,11 @@ public interface AuthApi {
     @POST("auth/logout")
     Call<Void> logout(@Body RefreshRequest request);
 
-    record RegisterRequest(String email, String password, String displayName, String preferredLanguage) {}
-    record RegisterResponse(String userId, String email, String displayName, String status, String role, String preferredLanguage) {}
-    record LoginRequest(String email, String password, String deviceId, String deviceName, String platform, String appVersion) {}
+    record RegisterRequest(String email, String password, String displayName, String preferredVersion) {}
+    record RegisterResponse(String userId, String email, String displayName, String status, String role, String preferredVersion) {}
+    record LoginRequest(String email, String password) {}
     record RefreshRequest(String refreshToken) {}
+    record GoogleLoginRequest(String idToken) {}
 
     record AuthResponse(
             String accessToken,
@@ -36,7 +41,8 @@ public interface AuthApi {
             String userId,
             String email,
             List<String> roles,
-            List<String> permissions) {
+            List<String> permissions,
+            String preferredVersion) {
 
         public long expiresAt() {
             if (expiresAtRaw == null || expiresAtRaw.isBlank()) {

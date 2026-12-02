@@ -47,8 +47,8 @@ public final class RegisterFragment extends Fragment {
             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) { error.setText("Enter a valid email address."); return; }
             if (p.length() < 8) { error.setText("Password must be at least 8 characters."); return; }
             if (!p.equals(c)) { error.setText("Passwords do not match."); return; }
-            String lang = language.getSelectedItemPosition() == 1 ? "en" : "bn";
-            vm.register(e, p, n, lang);
+            String version = language.getSelectedItemPosition() == 1 ? "ENGLISH_VERSION" : "BANGLA_VERSION";
+            vm.register(e, p, n, version);
         });
 
         view.findViewById(R.id.backToLoginButton).setOnClickListener(

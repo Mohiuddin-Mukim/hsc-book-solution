@@ -438,6 +438,10 @@ public final class ManifestDownloadWorker extends Worker {
                 String email = obj.has("email") && !obj.get("email").isJsonNull()
                         ? obj.get("email").getAsString() : null;
 
+                String preferredVersion = obj.has("preferredVersion") && !obj.get("preferredVersion").isJsonNull()
+                        ? obj.get("preferredVersion").getAsString()
+                        : "BANGLA_VERSION";
+
                 bd.hscsolution.student.network.AuthApi.AuthResponse authResponse =
                         new bd.hscsolution.student.network.AuthApi.AuthResponse(
                                 newAccess,
@@ -446,7 +450,8 @@ public final class ManifestDownloadWorker extends Worker {
                                 userId,
                                 email,
                                 List.of(),
-                                List.of()
+                                List.of(),
+                                preferredVersion
                         );
                 auth.saveResponse(authResponse);
                 return true;

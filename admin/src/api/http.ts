@@ -1,6 +1,14 @@
 import { authStore } from "../auth/authStore";
 import type { LoginResponse, AuthUser } from "../auth/types";
 const API = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+let refreshPromise: Promise<LoginResponse | null> | null = null;
+function refreshSession(){
+  if(!refreshPromise) refreshPromise=(async()=>{
+    const rr=await fetch(`${API}/auth/refresh`,{method:"POST",headers:{"Content-Type":"application/json","X-Client-Type":"ADMIN_WEB"},credentials:"include"});
+    if(!rr.ok) return null; const x:LoginResponse=await rr.json(); authStore.setLogin(x); return x;
+  })().finally(()=>{refreshPromise=null;});
+  return refreshPromise;
+}
 async function raw(path: string, init: RequestInit = {}, auth = true) {
   const h = new Headers(init.headers);
   h.set("Content-Type", "application/json");
@@ -13,21 +21,9 @@ async function raw(path: string, init: RequestInit = {}, auth = true) {
     credentials: "include",
   });
   if (r.status === 401 && auth) {
-    const rr = await fetch(`${API}/auth/refresh`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Client-Type": "ADMIN_WEB",
-      },
-      credentials: "include",
-    });
-    if (rr.ok) {
-      const x: LoginResponse = await rr.json();
-      authStore.setLogin(x);
-      return raw(path, init, false);
-    }
-    authStore.clear();
-    location.href = "/login";
+    const x = await refreshSession();
+    if (x) return raw(path, init, false);
+    authStore.clear(); location.href = "/login";
   }
   if (!r.ok) {
     const e = await r.json().catch(() => ({ message: "Request failed" }));
@@ -35,6 +31,11 @@ async function raw(path: string, init: RequestInit = {}, auth = true) {
   }
   return r;
 }
+export async function googleLogin(idToken:string){
+  const r=await raw("/auth/google",{method:"POST",body:JSON.stringify({idToken})},false);
+  const x:LoginResponse=await r.json(); authStore.setLogin(x); return x;
+}
+
 export async function login(email: string, password: string) {
   const r = await raw(
     "/auth/login",

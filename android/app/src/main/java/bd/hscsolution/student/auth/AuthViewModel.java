@@ -15,8 +15,10 @@ public final class AuthViewModel extends ViewModel {
     public LiveData<AuthState> state() { return state; }
 
     public void restore() {
-        executor.execute(() -> state.postValue(repository.hasSession()
-                ? new AuthState.SignedIn() : new AuthState.SignedOut()));
+        executor.execute(() -> {
+            try { state.postValue(repository.restoreSession() ? new AuthState.SignedIn() : new AuthState.SignedOut()); }
+            catch (Exception e) { state.postValue(repository.hasSession() ? new AuthState.SignedIn() : new AuthState.SignedOut()); }
+        });
     }
 
     public void login(String email, String password) {
@@ -31,11 +33,19 @@ public final class AuthViewModel extends ViewModel {
         });
     }
 
-    public void register(String email, String password, String displayName, String language) {
+    public void googleLogin(String idToken) {
+        state.postValue(new AuthState.Loading());
+        executor.execute(() -> {
+            try { repository.googleLogin(idToken); state.postValue(new AuthState.SignedIn()); }
+            catch (Exception e) { state.postValue(new AuthState.Error(userMessage(e))); }
+        });
+    }
+
+    public void register(String email, String password, String displayName, String version) {
         state.postValue(new AuthState.Loading());
         executor.execute(() -> {
             try {
-                repository.register(email.trim(), password, displayName.trim(), language);
+                repository.register(email.trim(), password, displayName.trim(), version);
                 state.postValue(new AuthState.Registered(email.trim()));
             } catch (Exception e) {
                 state.postValue(new AuthState.Error(userMessage(e)));
