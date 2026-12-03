@@ -45,6 +45,11 @@ public final class LoginFragment extends Fragment {
                 new AuthViewModelFactory(((HscApplication) requireActivity().getApplication()).container().authRepository)
         ).get(AuthViewModel.class);
 
+        view.findViewById(R.id.forgotPasswordButton).setOnClickListener(v -> {
+            error.setText("");
+            Navigation.findNavController(v).navigate(R.id.action_login_to_forgot_password);
+        });
+
         view.findViewById(R.id.createAccountButton).setOnClickListener(v -> {
             error.setText("");
             Navigation.findNavController(v).navigate(R.id.action_login_to_register);

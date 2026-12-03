@@ -37,6 +37,12 @@ public class CommerceController {
     @GetMapping("/student/orders/{id}") @PreAuthorize("hasRole('STUDENT')")
     public CommerceDtos.PaymentStatusResponse status(@PathVariable UUID id,@AuthenticationPrincipal AuthPrincipal p){return commerce.status(uid(p),id);}
 
+    @PostMapping("/student/transactions/{id}/detail-link") @PreAuthorize("hasRole('STUDENT')")
+    public CommerceDtos.TransactionDetailLinkResponse detailLink(@PathVariable UUID id,@AuthenticationPrincipal AuthPrincipal p){return manual.createTransactionDetailLink(uid(p),id);}
+
+    @GetMapping("/payment-detail/{token}")
+    public CommerceDtos.TransactionDetailResponse paymentDetail(@PathVariable String token){return manual.transactionDetail(token);}
+
     @GetMapping("/student/notifications/unread") @PreAuthorize("hasRole('STUDENT')")
     public List<CommerceDtos.NotificationResponse> unread(@AuthenticationPrincipal AuthPrincipal p){return manual.unread(uid(p));}
 

@@ -137,22 +137,22 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/transactionHistoryButton"
+            android:id="@+id/profileButton"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:layout_gravity="end"
             android:layout_marginTop="4dp"
-            android:text="Transaction history"
+            android:text="My profile"
             android:textAllCaps="false" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/devicesButton"
+            android:id="@+id/profileDevicesLegacy" android:visibility="gone"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:layout_gravity="end"
-            android:text="Account &amp; devices"
+            android:text=""
             android:textAllCaps="false" />
 
     </LinearLayout>

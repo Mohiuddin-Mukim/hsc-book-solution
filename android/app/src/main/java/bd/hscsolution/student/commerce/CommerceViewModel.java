@@ -13,6 +13,7 @@ public final class CommerceViewModel extends ViewModel {
     private final MutableLiveData<CommerceModels.Checkout> checkout = new MutableLiveData<>();
     private final MutableLiveData<String> manualPortalUrl = new MutableLiveData<>();
     private final MutableLiveData<List<CommerceModels.Notification>> notifications = new MutableLiveData<>();
+    private final MutableLiveData<String> transactionDetailUrl = new MutableLiveData<>();
 
     public CommerceViewModel(CommerceRepository r) { repo = r; }
 
@@ -22,10 +23,18 @@ public final class CommerceViewModel extends ViewModel {
     public LiveData<CommerceModels.Checkout> checkout() { return checkout; }
     public LiveData<String> manualPortalUrl() { return manualPortalUrl; }
     public LiveData<List<CommerceModels.Notification>> notifications() { return notifications; }
+    public LiveData<String> transactionDetailUrl() { return transactionDetailUrl; }
 
     public void load() {
         Executors.newSingleThreadExecutor().execute(() -> {
             try { plans.postValue(repo.studentPlans()); }
+            catch (Exception e) { error.postValue(e.getMessage()); }
+        });
+    }
+
+    public void openTransactionDetail(String id) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try { transactionDetailUrl.postValue(repo.transactionDetailLink(id).url()); }
             catch (Exception e) { error.postValue(e.getMessage()); }
         });
     }

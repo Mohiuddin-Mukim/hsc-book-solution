@@ -106,9 +106,21 @@ public class CommerceService {
         CommerceDtos.PlanResponse p = getPlan(r.planId());
         if (!p.active()) throw bad("Plan is inactive");
         analytics.recordServerEvent(userId,"SUBSCRIPTION_FUNNEL",Map.of("stage","CHECKOUT_STARTED","planId",p.id().toString()));
+        db.query("select pg_advisory_xact_lock(hashtext(?))", rs -> {}, "checkout:" + userId + ":" + p.id());
         db.update("update subscription set status='EXPIRED' where user_id=? and plan_id=? and status='ACTIVE' and ends_at<=now()", userId, p.id());
         var active = db.query("select o.id,o.order_code,o.status,o.amount_minor,o.currency from subscription s join customer_order o on o.id=s.order_id where s.user_id=? and s.plan_id=? and s.status='ACTIVE' and s.ends_at>now() limit 1", (rs,i)->new Object[]{rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getLong(4),rs.getString(5)}, userId,p.id());
         if(!active.isEmpty()){Object[] x=active.get(0);return new CommerceDtos.CheckoutResponse((UUID)x[0],(String)x[1],((Number)x[3]).longValue(),(String)x[4],(String)x[2],provider.name(),null,null,true);}
+
+        // A new idempotency key must not bypass an already initiated checkout for the same plan.
+        var pending = db.query("select o.id,o.order_code,o.status,o.amount_minor,o.currency,p.provider,p.provider_transaction_id,p.checkout_url " +
+                "from customer_order o join payment p on p.order_id=o.id " +
+                "where o.user_id=? and o.plan_id=? and o.status='PENDING' and p.status in ('INITIATED','PENDING') " +
+                "order by o.created_at desc limit 1",
+                (rs,i)->new Object[]{rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getLong(4),rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8)}, userId,p.id());
+        if(!pending.isEmpty()){
+            Object[] x=pending.get(0);
+            return new CommerceDtos.CheckoutResponse((UUID)x[0],(String)x[1],((Number)x[3]).longValue(),(String)x[4],(String)x[2],(String)x[5],(String)x[7],(String)x[6],false);
+        }
         var ex = db.query("select id,order_code,status,amount_minor,currency from customer_order where user_id=? and idempotency_key=?", (rs, i) -> new Object[]{rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getLong(4), rs.getString(5)}, userId, r.idempotencyKey());
         if (!ex.isEmpty()) {
             Object[] x = ex.get(0);
@@ -123,7 +135,7 @@ public class CommerceService {
         String email = db.queryForObject("select email from app_user where id=?", String.class, userId);
         String name = db.queryForObject("select display_name from app_user where id=?", String.class, userId);
         var pr = provider.initiate(new PaymentProvider.CommerceOrderContext(code, p.salePriceMinor(), p.currency(), email, name), r.idempotencyKey());
-        db.update("update payment set provider_payment_id=?,provider_transaction_id=? where id=?", pr.providerTransactionId(), pr.providerTransactionId(), pid);
+        db.update("update payment set provider_payment_id=?,provider_transaction_id=?,checkout_url=? where id=?", pr.providerTransactionId(), pr.providerTransactionId(), pr.checkoutUrl(), pid);
         return new CommerceDtos.CheckoutResponse(oid, code, p.salePriceMinor(), p.currency(), "PENDING", pr.provider(), pr.checkoutUrl(), pr.providerTransactionId(), false);
     }
 
@@ -150,7 +162,23 @@ public class CommerceService {
     }
 
     public List<CommerceDtos.TransactionResponse> transactions(UUID uid) {
-        return db.query("select o.id,m.reference_code,p.name,o.amount_minor,o.currency,coalesce(m.status,o.status),m.payment_method,m.sender_mobile,m.transaction_id,o.created_at,m.reviewed_at,m.rejection_reason,m.admin_message,case when exists(select 1 from entitlement e join subscription s on s.id=e.subscription_id where s.order_id=o.id and s.status='ACTIVE' and s.ends_at>now()) then 'ACTIVE' else 'NONE' end,(select max(s.ends_at) from subscription s where s.order_id=o.id),case when m.id is null then 'GATEWAY' else 'MANUAL' end from customer_order o join plan p on p.id=o.plan_id left join manual_payment_request m on m.order_id=o.id where o.user_id=? order by o.created_at desc",
+        return db.query("""
+                select o.id,m.reference_code,p.name,o.amount_minor,o.currency,
+                       case
+                         when m.status='APPROVED' and not exists(select 1 from subscription s where s.order_id=o.id and s.status='ACTIVE' and s.ends_at>now()) then 'EXPIRED'
+                         when m.status is not null then m.status
+                         else o.status
+                       end,
+                       m.payment_method,m.sender_mobile,m.transaction_id,o.created_at,m.reviewed_at,m.rejection_reason,m.admin_message,
+                       case when exists(select 1 from entitlement e join subscription s on s.id=e.subscription_id where s.order_id=o.id and s.status='ACTIVE' and s.ends_at>now()) then 'ACTIVE' else 'NONE' end,
+                       (select max(s.ends_at) from subscription s where s.order_id=o.id),
+                       case when m.id is null then 'GATEWAY' else 'MANUAL' end
+                from customer_order o
+                join plan p on p.id=o.plan_id
+                left join manual_payment_request m on m.order_id=o.id
+                where o.user_id=?
+                order by o.created_at desc
+                """,
                 (rs,i)->new CommerceDtos.TransactionResponse(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getLong(4),rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8),rs.getString(9),toString(rs.getObject(10,OffsetDateTime.class)),toString(rs.getObject(11,OffsetDateTime.class)),rs.getString(12),rs.getString(13),rs.getString(14),toString(rs.getObject(15,OffsetDateTime.class)),rs.getString(16)),uid);
     }
 

@@ -28,14 +28,41 @@ public class ManualPaymentService {
         CommerceDtos.PlanResponse p = commerce.getPlan(planId);
         if (!p.active()) throw bad("Plan is inactive");
 
+        // Serialize payment initiation for this user+plan. This prevents rapid duplicate
+        // clicks from creating multiple pending manual-payment portals/requests.
+        db.query("select pg_advisory_xact_lock(hashtext(?))", rs -> {},
+                "manual-payment:" + userId + ":" + planId);
+
+        boolean active = db.queryForObject(
+                "select exists(select 1 from subscription s join customer_order o on o.id=s.order_id " +
+                        "where o.user_id=? and o.plan_id=? and s.status='ACTIVE' and s.ends_at>now())",
+                Boolean.class, userId, planId);
+        if (active) return newPortalSession(userId, planId);
+
+        var pending = db.query(
+                "select m.id from manual_payment_request m where m.user_id=? and m.plan_id=? and m.status='PENDING' order by m.created_at desc limit 1",
+                (rs,i)->rs.getObject(1, UUID.class), userId, planId);
+        if (!pending.isEmpty()) {
+            var existing = db.query(
+                    "select token_hash,expires_at from manual_payment_portal_session where user_id=? and plan_id=? and expires_at>now() order by created_at desc limit 1",
+                    (rs,i)->new Object[]{rs.getString(1),rs.getObject(2,OffsetDateTime.class)}, userId, planId);
+            if (!existing.isEmpty()) {
+                // token_hash is not reversible, so create a fresh short-lived token that
+                // resolves to the same pending request rather than attempting to recover it.
+                return newPortalSession(userId, planId);
+            }
+            return newPortalSession(userId, planId);
+        }
+        return newPortalSession(userId, planId);
+    }
+
+    private CommerceDtos.ManualPortalCreateResponse newPortalSession(UUID userId, UUID planId) {
         String token = randomToken();
         OffsetDateTime expires = OffsetDateTime.now().plusMinutes(Math.max(5, props.portalTtlMinutes()));
-
         db.update("insert into manual_payment_portal_session(id,token_hash,user_id,plan_id,expires_at) values(?,?,?,?,?)",
                 UUID.randomUUID(), hash(token), userId, planId, expires);
-
-        String base = trimSlash(props.portalBaseUrl());
-        return new CommerceDtos.ManualPortalCreateResponse(base + "?token=" + token, expires.toString());
+        return new CommerceDtos.ManualPortalCreateResponse(
+                trimSlash(props.portalBaseUrl()) + "?token=" + token, expires.toString());
     }
 
     /**
@@ -115,6 +142,9 @@ public class ManualPaymentService {
             throw bad("Sender mobile must be a valid 11-digit Bangladesh number");
         if (trx.isBlank())
             throw bad("Transaction ID is required");
+
+        db.query("select pg_advisory_xact_lock(hashtext(?))", rs -> {},
+            "manual-payment-submit:" + c.userId() + ":" + c.planId());
 
         Integer pending = db.queryForObject(
             "select count(*) from manual_payment_request where user_id=? and plan_id=? and status='PENDING'",
@@ -233,6 +263,54 @@ public class ManualPaymentService {
             Map.of("referenceCode", r.referenceCode(), "message", msg));
 
         return adminItem(id);
+    }
+
+    @Transactional
+    public CommerceDtos.TransactionDetailLinkResponse createTransactionDetailLink(UUID userId, UUID orderId) {
+        var exists = db.query("select id from customer_order where id=? and user_id=?",
+                (rs,i)->rs.getObject(1,UUID.class), orderId, userId);
+        if (exists.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found");
+        String token = randomToken();
+        OffsetDateTime expires = OffsetDateTime.now().plusMinutes(15);
+        db.update("insert into payment_detail_session(id,token_hash,user_id,order_id,expires_at) values(?,?,?,?,?)",
+                UUID.randomUUID(), hash(token), userId, orderId, expires);
+        return new CommerceDtos.TransactionDetailLinkResponse(
+                trimSlash(props.portalBaseUrl()) + "?detail=" + token, expires.toString());
+    }
+
+    public CommerceDtos.TransactionDetailResponse transactionDetail(String token) {
+        var rows = db.query(
+                "select user_id,order_id from payment_detail_session where token_hash=? and expires_at>now()",
+                (rs,i)->new Object[]{rs.getObject(1,UUID.class),rs.getObject(2,UUID.class)}, hash(token));
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.GONE,
+                "This transaction detail link has expired. Please open Transaction History again.");
+        UUID userId=(UUID)rows.get(0)[0], orderId=(UUID)rows.get(0)[1];
+        var data = db.query("""
+                select o.order_code,o.status,o.amount_minor,o.currency,p.name,o.plan_id,
+                       pm.provider,m.reference_code,m.status,m.payment_method,m.sender_mobile,m.transaction_id,m.created_at,m.reviewed_at,m.rejection_reason,m.admin_message,
+                       (select max(s.ends_at) from subscription s where s.order_id=o.id),
+                       case when exists(select 1 from entitlement e join subscription s on s.id=e.subscription_id
+                                         where s.order_id=o.id and s.status='ACTIVE' and e.ends_at>now()) then 'ACTIVE' else 'NONE' end
+                from customer_order o
+                join plan p on p.id=o.plan_id
+                left join payment pm on pm.order_id=o.id
+                left join manual_payment_request m on m.order_id=o.id
+                where o.id=? and o.user_id=?""", (rs,i)->new Object[]{
+                    rs.getString(1),rs.getString(2),rs.getLong(3),rs.getString(4),rs.getString(5),rs.getObject(6,UUID.class),
+                    rs.getString(7),rs.getString(8),rs.getString(9),rs.getString(10),rs.getString(11),rs.getString(12),
+                    rs.getObject(13,OffsetDateTime.class),rs.getObject(14,OffsetDateTime.class),rs.getString(15),rs.getString(16),
+                    rs.getObject(17,OffsetDateTime.class),rs.getString(18)}, orderId,userId);
+        if(data.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Transaction not found");
+        Object[] x=data.get(0);
+        String rawStatus=(String)x[8];
+        String entitlement=(String)x[17];
+        OffsetDateTime exp=(OffsetDateTime)x[16];
+        String status=rawStatus!=null?rawStatus:(String)x[1];
+        if(("APPROVED".equals(status) || "PAID".equals(status)) && exp!=null && !exp.isAfter(OffsetDateTime.now())) status="EXPIRED";
+        boolean resubmit=Set.of("REJECTED","EXPIRED","FAILED").contains(status) && "NONE".equals(entitlement);
+        return new CommerceDtos.TransactionDetailResponse(orderId,(String)x[0],(String)x[7],(String)x[4],((Number)x[2]).longValue(),
+                (String)x[3],status,(x[7]==null?"GATEWAY":"MANUAL"),(String)x[9],(String)x[10],(String)x[11],
+                toString((OffsetDateTime)x[12]),toString((OffsetDateTime)x[13]),(String)x[14],(String)x[15],entitlement,toString(exp),resubmit,(UUID)x[5]);
     }
 
     public List<CommerceDtos.ManualPaymentChannelResponse> channels() {

@@ -84,4 +84,13 @@ public final class CommerceDtos {
 
     public record NotificationResponse(UUID id, String title, String message, String type, String entityType,
                                        UUID entityId, String createdAt) {}
+
+    public record TransactionDetailLinkResponse(String url, String expiresAt) {}
+
+    public record TransactionDetailResponse(UUID orderId, String orderCode, String referenceCode, String planName,
+                                            long amountMinor, String currency, String status, String source,
+                                            String paymentMethod, String senderMobile, String transactionId,
+                                            String appliedAt, String reviewedAt, String rejectionReason,
+                                            String adminMessage, String entitlementStatus, String expiresAt,
+                                            boolean resubmissionAllowed, UUID planId) {}
 }

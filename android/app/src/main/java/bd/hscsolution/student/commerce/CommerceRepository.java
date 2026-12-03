@@ -43,6 +43,10 @@ public final class CommerceRepository {
         return body(api.status(id).execute());
     }
 
+    public CommerceModels.TransactionDetailLink transactionDetailLink(String id) throws Exception {
+        return body(api.transactionDetailLink(id).execute());
+    }
+
     public List<CommerceModels.Notification> unreadNotifications() throws Exception {
         return body(api.unreadNotifications().execute());
     }

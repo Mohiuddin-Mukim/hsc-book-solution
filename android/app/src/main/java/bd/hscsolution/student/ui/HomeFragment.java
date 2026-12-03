@@ -39,10 +39,7 @@ public final class HomeFragment extends Fragment {
         view.findViewById(R.id.offlineButton).setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_home_to_offline_downloads));
 
-        view.findViewById(R.id.transactionHistoryButton).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_home_to_transactions));
-        view.findViewById(R.id.devicesButton).setOnClickListener(v ->
-                Navigation.findNavController(v).navigate(R.id.action_home_to_devices));
+        view.findViewById(R.id.profileButton).setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.action_home_to_profile));
 
         TextView network = view.findViewById(R.id.networkState);
         ProgressBar progress = view.findViewById(R.id.catalogProgress);

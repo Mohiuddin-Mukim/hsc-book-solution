@@ -146,6 +146,9 @@ public final class ContentRepository {
         return requireBody(r.body());
     }
 
+    public java.util.List<BookmarkModels.BookmarkItem> bookmarksDetailed(String q,String type,String tag)throws Exception{Response<java.util.List<BookmarkModels.BookmarkItem>> r=api.bookmarksDetailed(q==null||q.isBlank()?null:q.trim(),"All".equals(type)?null:type,tag==null||tag.isBlank()?null:tag.trim()).execute();if(!r.isSuccessful())throw ApiErrorMapper.from(r);return r.body()==null?java.util.List.of():r.body();}
+    public BookmarkModels.BookmarkItem updateBookmarkNote(String id,String note)throws Exception{Response<BookmarkModels.BookmarkItem> r=api.updateBookmarkNote(id,java.util.Map.of("note",note==null?"":note)).execute();if(!r.isSuccessful())throw ApiErrorMapper.from(r);return r.body();}
+
     public BookmarkModels.BookmarkResponse bookmark(String questionId) throws Exception {
         Response<BookmarkModels.BookmarkResponse> r = api.bookmark(questionId).execute();
         if (!r.isSuccessful()) throw ApiErrorMapper.from(r);

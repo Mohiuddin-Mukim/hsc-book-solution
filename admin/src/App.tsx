@@ -18,6 +18,7 @@ import ManualPaymentSettingsPage from "./pages/ManualPaymentSettingsPage";
 import DevicesSupportPage from "./pages/DevicesSupportPage";
 import DevicePolicyPage from "./pages/DevicePolicyPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
+import SystemSettingsPage from "./pages/SystemSettingsPage";
 
 export default function App() {
   return (
@@ -90,19 +91,7 @@ export default function App() {
             <Route element={<PermissionRoute permission="ANALYTICS_READ" />}>
               <Route path="/analytics" element={<AnalyticsPage />} />
             </Route>
-            <Route element={<PermissionRoute permission="ROLE_MANAGE" />}>
-              <Route
-                path="/settings"
-                element={
-                  <GenericAdminPage
-                    title="Settings"
-                    eyebrow="SYSTEM"
-                    description="Role-aware configuration and operational controls."
-                    items={["Permissions", "Feature flags", "System health"]}
-                  />
-                }
-              />
-            </Route>
+            <Route element={<PermissionRoute permission="ROLE_MANAGE" />}><Route path="/settings" element={<SystemSettingsPage />} /></Route>
           </Route>
         </Route>
       </Routes>

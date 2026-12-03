@@ -1,0 +1,3 @@
+package bd.hscsolution.student.profile;
+import okhttp3.MultipartBody;import okhttp3.ResponseBody;import retrofit2.Call;import retrofit2.http.*;
+public interface ProfileApi{@GET("student/profile")Call<ProfileModels.ProfileResponse>get();@PATCH("student/profile")Call<ProfileModels.ProfileResponse>update(@Body ProfileModels.UpdateRequest r);@POST("student/profile/password")Call<Void>changePassword(@Body ProfileModels.PasswordChangeRequest r);@PATCH("student/profile/bookmarks/{bookmarkId}/note")Call<ProfileModels.BookmarkItem>note(@Path("bookmarkId")String id,@Body ProfileModels.NoteRequest r);@Multipart @POST("student/profile/avatar")Call<ProfileModels.ProfileResponse>avatar(@Part MultipartBody.Part file);@GET("student/profile/avatar")Call<ResponseBody>avatarImage();}

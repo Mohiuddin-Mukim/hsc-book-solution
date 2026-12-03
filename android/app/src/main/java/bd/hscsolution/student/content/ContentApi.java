@@ -2,6 +2,7 @@ package bd.hscsolution.student.content;
 
 import com.google.gson.JsonObject;
 import retrofit2.Call;
+import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
@@ -43,6 +44,11 @@ public interface ContentApi {
 
     @GET("catalog/questions/{id}")
     Call<CatalogModels.QuestionDetail> question(@Path("id") String id, @Query("language") String language);
+
+    @GET("student/bookmarks/detailed")
+    Call<java.util.List<BookmarkModels.BookmarkItem>> bookmarksDetailed(@Query("q") String q,@Query("type") String type,@Query("tag") String tag);
+    @retrofit2.http.PATCH("student/bookmarks/{bookmarkId}/note")
+    Call<BookmarkModels.BookmarkItem> updateBookmarkNote(@Path("bookmarkId") String id,@Body java.util.Map<String,String> body);
 
     @GET("student/bookmarks/{questionId}")
     Call<BookmarkModels.BookmarkResponse> bookmark(@Path("questionId") String questionId);

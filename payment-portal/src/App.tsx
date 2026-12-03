@@ -9,6 +9,28 @@ type Channel = {
   active: boolean;
   sortOrder: number;
 };
+type Detail = {
+  orderId: string;
+  orderCode: string;
+  referenceCode: string | null;
+  planName: string;
+  amountMinor: number;
+  currency: string;
+  status: string;
+  source: string;
+  paymentMethod: string | null;
+  senderMobile: string | null;
+  transactionId: string | null;
+  appliedAt: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  adminMessage: string | null;
+  entitlementStatus: string;
+  expiresAt: string | null;
+  resubmissionAllowed: boolean;
+  planId: string;
+};
+
 type Portal = {
   referenceCode: string | null;
   status: "NEW" | "PENDING" | "APPROVED" | "REJECTED";
@@ -31,7 +53,9 @@ type Portal = {
 const API = (
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1"
 ).replace(/\/$/, "");
-const token = new URLSearchParams(window.location.search).get("token");
+const params = new URLSearchParams(window.location.search);
+const token = params.get("token");
+const detailToken = params.get("detail");
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${API}${path}`, {
@@ -48,6 +72,7 @@ const money = (minor: number, currency: string) =>
 
 function App() {
   const [data, setData] = useState<Portal | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [method, setMethod] = useState("");
@@ -55,6 +80,18 @@ function App() {
   const [trx, setTrx] = useState("");
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const loadDetail = useCallback(async () => {
+    if (!detailToken) return;
+    try {
+      setDetail(await api<Detail>(`/payment-detail/${encodeURIComponent(detailToken)}`));
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to load transaction details.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -79,8 +116,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (detailToken) loadDetail(); else load();
+  }, [detailToken, load, loadDetail]);
 
   useEffect(() => {
     if (!data || data.status !== "PENDING") return;
@@ -116,6 +153,39 @@ function App() {
     }
   }
 
+  if (detail) {
+    const detailStatus = detail.status.toUpperCase();
+    const badgeClass = detailStatus === "APPROVED" ? "approved" : detailStatus === "PENDING" ? "pending" : "rejected";
+    return (
+      <Shell>
+        <div className="hero">
+          <span className="eyebrow">HSC ACADEMIC SOLUTION</span>
+          <h1>Transaction details</h1>
+          <p>Secure, read-only status information for your payment record.</p>
+        </div>
+        <section className="status-card">
+          <span className={`status-badge ${badgeClass}`}>{detailStatus}</span>
+          <h1>{detail.planName}</h1>
+          <p>{detail.adminMessage || (detailStatus === "REJECTED" ? "This payment request was rejected." : detailStatus === "EXPIRED" ? "The approved validity period has ended." : detailStatus === "PENDING" ? "This payment is still under review." : "Payment status details are shown below." )}</p>
+          <div className="details">
+            <div><span>Reference</span><b>{detail.referenceCode || detail.orderCode}</b></div>
+            <div><span>Amount</span><b>{money(detail.amountMinor, detail.currency)}</b></div>
+            <div><span>Payment method</span><b>{detail.paymentMethod || detail.source}</b></div>
+            <div><span>Transaction ID</span><b>{detail.transactionId || "Not available"}</b></div>
+            <div><span>Applied</span><b>{detail.appliedAt || "—"}</b></div>
+            <div><span>Reviewed</span><b>{detail.reviewedAt || "—"}</b></div>
+            <div><span>Access</span><b>{detail.entitlementStatus}</b></div>
+            <div><span>Validity</span><b>{detail.expiresAt || "—"}</b></div>
+            <div><span>Resubmission</span><b>{detail.resubmissionAllowed ? "Allowed" : "Not currently allowed"}</b></div>
+          </div>
+          {detail.rejectionReason && <div className="rejected"><strong>Rejection reason</strong><p>{detail.rejectionReason}</p></div>}
+          {detail.resubmissionAllowed && <div className="warning">You may start a new payment for this plan from the app. A new payment is only accepted when there is no active entitlement or pending request.</div>}
+          <div className="actions"><a className="button" href="hscsolution://payment-result">Return to app</a></div>
+        </section>
+      </Shell>
+    );
+  }
+
   if (loading)
     return (
       <Shell>
@@ -129,9 +199,9 @@ function App() {
     return (
       <Shell>
         <div className="state error">
-          <h2>Payment portal unavailable</h2>
+          <h2>{detailToken ? "Transaction details unavailable" : "Payment portal unavailable"}</h2>
           <p>{error}</p>
-          <button onClick={load}>Try again</button>
+          <button onClick={detailToken ? loadDetail : load}>Try again</button>
         </div>
       </Shell>
     );

@@ -68,5 +68,23 @@ public final class AuthRepository {
         }
     }
 
+    public AuthApi.PasswordResetRequestResponse requestPasswordOtp(String email) throws Exception {
+        Response<AuthApi.PasswordResetRequestResponse> r = api.requestPasswordOtp(new AuthApi.PasswordResetRequest(email)).execute();
+        if (!r.isSuccessful()) throw ApiErrorMapper.from(r);
+        return r.body();
+    }
+
+    public AuthApi.VerifyOtpResponse verifyPasswordOtp(String challengeId, String otp) throws Exception {
+        Response<AuthApi.VerifyOtpResponse> r = api.verifyPasswordOtp(new AuthApi.VerifyOtpRequest(challengeId, otp)).execute();
+        if (!r.isSuccessful()) throw ApiErrorMapper.from(r);
+        return r.body();
+    }
+
+    public AuthApi.ResetPasswordResponse resetPassword(String resetToken, String newPassword) throws Exception {
+        Response<AuthApi.ResetPasswordResponse> r = api.resetPassword(new AuthApi.ResetPasswordRequest(resetToken, newPassword)).execute();
+        if (!r.isSuccessful()) throw ApiErrorMapper.from(r);
+        return r.body();
+    }
+
     public boolean hasSession() { return manager.hasSession(); }
 }

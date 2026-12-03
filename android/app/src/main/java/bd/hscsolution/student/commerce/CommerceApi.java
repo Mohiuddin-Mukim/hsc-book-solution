@@ -27,6 +27,9 @@ public interface CommerceApi {
     @GET("student/orders/{id}")
     Call<CommerceModels.PaymentStatus> status(@Path("id") String id);
 
+    @POST("student/transactions/{id}/detail-link")
+    Call<CommerceModels.TransactionDetailLink> transactionDetailLink(@Path("id") String id);
+
     @GET("student/notifications/unread")
     Call<List<CommerceModels.Notification>> unreadNotifications();
 

@@ -12,9 +12,13 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import jakarta.persistence.OptimisticLockException;
+import bd.hscsolution.admin.SystemControlService;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private final SystemControlService systemControl;
+    public GlobalExceptionHandler(SystemControlService systemControl){ this.systemControl=systemControl; }
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<ApiError> response(ResponseStatusException e, HttpServletRequest r) {
         return body(e.getStatusCode(), e.getReason(), r);
@@ -38,6 +42,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> other(Exception e, HttpServletRequest r) {
         e.printStackTrace(); // <--- এই লাইনটি এখানে যোগ করুন
+        systemControl.recordError(r, e);
         return body(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error", r);
     }
 

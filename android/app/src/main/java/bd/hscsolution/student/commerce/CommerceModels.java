@@ -21,6 +21,8 @@ public final class CommerceModels {
                            String providerTransactionId, boolean alreadyPurchased) {}
 
     public record ManualPortalCreate(String portalUrl, String expiresAt) {}
+    public record TransactionDetailLink(String url, String expiresAt) {}
+
     public record Notification(String id, String title, String message, String type,
                                String entityType, String entityId, String createdAt) {}
 

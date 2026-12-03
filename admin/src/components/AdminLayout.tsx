@@ -15,7 +15,7 @@ const items = [
   { to: "/payments/manual", label: "Manual Payment Queue", perm: "ENTITLEMENT_ADJUST" },
   { to: "/payments/manual-settings", label: "MFS Payment Settings", perm: "ENTITLEMENT_ADJUST" },
   { to: "/analytics", label: "Analytics", perm: "ANALYTICS_READ" },
-  { to: "/settings", label: "Settings", perm: "ROLE_MANAGE" },
+  { to: "/settings", label: "System Control", perm: "ROLE_MANAGE" },
 ];
 export default function AdminLayout() {
   const u = authStore.getUser();

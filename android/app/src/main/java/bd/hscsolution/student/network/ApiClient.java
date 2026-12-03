@@ -3,6 +3,7 @@ package bd.hscsolution.student.network;
 import android.content.Context;
 import bd.hscsolution.student.BuildConfig;
 import bd.hscsolution.student.analytics.AnalyticsApi;
+import bd.hscsolution.student.profile.ProfileApi;
 import bd.hscsolution.student.auth.AuthManager;
 import bd.hscsolution.student.commerce.CommerceApi;
 import bd.hscsolution.student.content.ContentApi;
@@ -55,6 +56,8 @@ public final class ApiClient {
     public DeviceApi deviceApi() {
         return retrofit.create(DeviceApi.class);
     }
+
+    public ProfileApi profileApi() { return retrofit.create(ProfileApi.class); }
 
     public AnalyticsApi analyticsApi() {
         return retrofit.create(AnalyticsApi.class);

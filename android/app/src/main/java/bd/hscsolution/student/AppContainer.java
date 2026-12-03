@@ -14,6 +14,7 @@ public final class AppContainer {
     public final bd.hscsolution.student.content.ContentRepository contentRepository;
     public final bd.hscsolution.student.commerce.CommerceRepository commerceRepository;
     public final bd.hscsolution.student.device.DeviceRepository deviceRepository;
+    public final bd.hscsolution.student.profile.ProfileRepository profileRepository;
 
     public AppContainer(Context context) {
         ApiClient apiClient = new ApiClient(context);
@@ -24,5 +25,6 @@ public final class AppContainer {
         contentRepository = new bd.hscsolution.student.content.ContentRepository(apiClient, database);
         commerceRepository = new bd.hscsolution.student.commerce.CommerceRepository(apiClient);
         deviceRepository = new bd.hscsolution.student.device.DeviceRepository(apiClient);
+        profileRepository = new bd.hscsolution.student.profile.ProfileRepository(apiClient);
     }
 }

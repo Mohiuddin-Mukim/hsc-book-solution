@@ -28,11 +28,26 @@ public interface AuthApi {
     @POST("auth/logout")
     Call<Void> logout(@Body RefreshRequest request);
 
+    @POST("auth/password-reset/request-otp")
+    Call<PasswordResetRequestResponse> requestPasswordOtp(@Body PasswordResetRequest request);
+
+    @POST("auth/password-reset/verify-otp")
+    Call<VerifyOtpResponse> verifyPasswordOtp(@Body VerifyOtpRequest request);
+
+    @POST("auth/password-reset/reset")
+    Call<ResetPasswordResponse> resetPassword(@Body ResetPasswordRequest request);
+
     record RegisterRequest(String email, String password, String displayName, String preferredVersion) {}
     record RegisterResponse(String userId, String email, String displayName, String status, String role, String preferredVersion) {}
     record LoginRequest(String email, String password) {}
     record RefreshRequest(String refreshToken) {}
     record GoogleLoginRequest(String idToken) {}
+    record PasswordResetRequest(String email) {}
+    record PasswordResetRequestResponse(String challengeId, String message, long resendAfterSeconds) {}
+    record VerifyOtpRequest(String challengeId, String otp) {}
+    record VerifyOtpResponse(String resetToken, long resetTokenExpiresInSeconds) {}
+    record ResetPasswordRequest(String resetToken, String newPassword) {}
+    record ResetPasswordResponse(String message) {}
 
     record AuthResponse(
             String accessToken,

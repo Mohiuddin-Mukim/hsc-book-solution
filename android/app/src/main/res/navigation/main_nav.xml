@@ -8,7 +8,11 @@
         <action android:id="@+id/action_login_to_home" app:destination="@id/homeFragment"
             app:popUpTo="@id/loginFragment" app:popUpToInclusive="true"/>
         <action android:id="@+id/action_login_to_register" app:destination="@id/registerFragment"/>
+        <action android:id="@+id/action_login_to_forgot_password" app:destination="@id/forgotPasswordFragment"/>
     </fragment>
+
+    <fragment android:id="@+id/forgotPasswordFragment"
+        android:name="bd.hscsolution.student.ui.ForgotPasswordFragment" android:label="Reset password"/>
 
     <fragment android:id="@+id/registerFragment"
         android:name="bd.hscsolution.student.ui.RegisterFragment" android:label="Create account">
@@ -26,6 +30,7 @@
         <action android:id="@+id/action_home_to_offline_downloads" app:destination="@id/offlineDownloadsFragment"/>
         <action android:id="@+id/action_home_to_transactions" app:destination="@id/transactionHistoryFragment"/>
         <action android:id="@+id/action_home_to_devices" app:destination="@id/devicesFragment"/>
+        <action android:id="@+id/action_home_to_profile" app:destination="@id/profileFragment"/>
     </fragment>
 
 
@@ -33,6 +38,8 @@
         <action android:id="@+id/action_plans_to_transactions" app:destination="@id/transactionHistoryFragment"/>
     </fragment>
     <fragment android:id="@+id/transactionHistoryFragment" android:name="bd.hscsolution.student.ui.TransactionHistoryFragment" android:label="Transaction history"/>
+    <fragment android:id="@+id/profileFragment" android:name="bd.hscsolution.student.ui.ProfileFragment" android:label="My profile"><action android:id="@+id/action_profile_to_plans" app:destination="@id/plansFragment"/><action android:id="@+id/action_profile_to_devices" app:destination="@id/devicesFragment"/><action android:id="@+id/action_profile_to_transactions" app:destination="@id/transactionHistoryFragment"/><action android:id="@+id/action_profile_to_bookmarks" app:destination="@id/bookmarksFragment"/><action android:id="@+id/action_profile_to_question" app:destination="@id/questionDetailFragment"/></fragment>
+    <fragment android:id="@+id/bookmarksFragment" android:name="bd.hscsolution.student.ui.BookmarksFragment" android:label="Smart bookmarks"><action android:id="@+id/action_bookmarks_to_question" app:destination="@id/questionDetailFragment"/></fragment>
     <fragment android:id="@+id/devicesFragment" android:name="bd.hscsolution.student.ui.DevicesFragment" android:label="Account &amp; devices"/>
     <fragment android:id="@+id/offlineDownloadsFragment"
         android:name="bd.hscsolution.student.ui.OfflineDownloadsFragment" android:label="Offline downloads">
