@@ -11,4 +11,5 @@ import java.util.*;
 @Repository
 public interface ChapterRepository extends JpaRepository<Chapter,UUID> {
     Page<Chapter> findByPaperIdOrderByDisplayOrderAsc(UUID paperId, Pageable pageable);
+    Page<Chapter> findByPaperIdAndActiveTrueOrderByDisplayOrderAsc(UUID paperId, Pageable pageable);
 }

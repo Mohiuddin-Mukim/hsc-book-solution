@@ -1,9 +1,6 @@
 package bd.hscsolution.student.ui;
 
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.graphics.Paint;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.*;
 import android.widget.LinearLayout;
@@ -12,13 +9,11 @@ import android.widget.TextView;
 import androidx.annotation.*;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.Navigation;
 
 import com.google.android.material.button.MaterialButton;
 
 import java.util.Locale;
 
-import bd.hscsolution.student.BuildConfig;
 import bd.hscsolution.student.HscApplication;
 import bd.hscsolution.student.R;
 import bd.hscsolution.student.commerce.CommerceModels;
@@ -38,9 +33,6 @@ public final class PlansFragment extends Fragment {
 
         LinearLayout list = v.findViewById(R.id.planList);
         err = v.findViewById(R.id.planError);
-        MaterialButton historyButton = v.findViewById(R.id.transactionHistoryButton);
-        historyButton.setOnClickListener(x -> Navigation.findNavController(x).navigate(R.id.action_plans_to_transactions));
-
         LayoutInflater inflater = LayoutInflater.from(requireContext());
 
         vm.plans().observe(getViewLifecycleOwner(), ps -> {
@@ -83,12 +75,13 @@ public final class PlansFragment extends Fragment {
                     card.setOnClickListener(x -> {});
                 } else {
                     access.setVisibility(View.GONE);
-                    buy.setText("Choose plan");
-                    buy.setEnabled(true);
-                    buy.setAlpha(1f);
-                    View.OnClickListener action = x -> vm.buy(p.id());
-                    card.setOnClickListener(action);
-                    buy.setOnClickListener(action);
+                    // Google Play distribution: this app is a consumption-only reader.
+                    // Do not initiate an external/manual checkout from an in-app CTA.
+                    buy.setText("Purchase unavailable in app");
+                    buy.setEnabled(false);
+                    buy.setAlpha(0.72f);
+                    card.setOnClickListener(null);
+                    buy.setOnClickListener(null);
                 }
 
                 list.addView(card);
@@ -101,18 +94,10 @@ public final class PlansFragment extends Fragment {
             } else {
                 err.setText(msg);
                 err.setVisibility(View.VISIBLE);
+                ErrorDialog.show(this, msg, vm::load);
             }
         });
 
-        vm.manualPortalUrl().observe(getViewLifecycleOwner(), rawUrl -> {
-            if (rawUrl == null || rawUrl.isBlank()) return;
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(rawUrl)));
-            } catch (ActivityNotFoundException e) {
-                err.setText("No browser found to open the payment portal.");
-                err.setVisibility(View.VISIBLE);
-            }
-        });
 
 
         vm.load();
@@ -128,11 +113,5 @@ public final class PlansFragment extends Fragment {
         return String.format(Locale.US, "৳%.2f", minorAmount / 100.0);
     }
 
-    private String resolveCheckoutUrl(String rawUrl) {
-        String trimmed = rawUrl.trim();
-        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
-        Uri baseUri = Uri.parse(BuildConfig.API_BASE_URL);
-        String origin = baseUri.getScheme() + "://" + baseUri.getAuthority();
-        return trimmed.startsWith("/") ? origin + trimmed : origin + "/" + trimmed;
-    }
+
 }

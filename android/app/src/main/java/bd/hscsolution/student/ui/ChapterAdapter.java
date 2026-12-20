@@ -20,13 +20,16 @@ public final class ChapterAdapter extends RecyclerView.Adapter<ChapterAdapter.VH
     private final Listener listener;
     private List<CatalogModels.ChapterItem> items=List.of();
     private final Set<String> downloadedIds = new HashSet<>();
+    private final Set<String> expiredIds = new HashSet<>();
     private final Set<String> downloadingIds = new HashSet<>();
     private final Set<String> failedIds = new HashSet<>();
 
     public ChapterAdapter(Listener l){listener=l;}
     public void submit(List<CatalogModels.ChapterItem> v){items=v==null?List.of():v;notifyDataSetChanged();}
-    public void setDownloadedIds(Set<String> ids) { downloadedIds.clear(); if (ids != null) downloadedIds.addAll(ids); notifyDataSetChanged(); }
-    public void markDownloaded(String id) { if (id != null) { downloadedIds.add(id); downloadingIds.remove(id); failedIds.remove(id); } notifyDataSetChanged(); }
+    public void setDownloadedIds(Set<String> ids) { downloadedIds.clear(); expiredIds.clear(); if (ids != null) downloadedIds.addAll(ids); notifyDataSetChanged(); }
+    public void setExpiredIds(Set<String> ids) { expiredIds.clear(); if (ids != null) expiredIds.addAll(ids); notifyDataSetChanged(); }
+    public void markDownloaded(String id) { if (id != null) { downloadedIds.add(id); expiredIds.remove(id); downloadingIds.remove(id); failedIds.remove(id); } notifyDataSetChanged(); }
+    public void markExpired(String id) { if (id != null) { downloadedIds.remove(id); expiredIds.add(id); } notifyDataSetChanged(); }
     public void markDownloading(String id) { if (id != null) { downloadingIds.add(id); failedIds.remove(id); } notifyDataSetChanged(); }
     public void markFailed(String id) { if (id != null) { downloadingIds.remove(id); failedIds.add(id); } notifyDataSetChanged(); }
     public void markCancelled(String id) { if (id != null) downloadingIds.remove(id); notifyDataSetChanged(); }
@@ -36,16 +39,21 @@ public final class ChapterAdapter extends RecyclerView.Adapter<ChapterAdapter.VH
     }
     @Override public void onBindViewHolder(@NonNull VH h,int i){
         var x=items.get(i);
-        h.title.setText(x.title());
+        boolean english = "ENGLISH_VERSION".equalsIgnoreCase(h.itemView.getContext().getSharedPreferences("ui", 0)
+                .getString("preferred_version", "BANGLA_VERSION"));
+        h.title.setText(x.displayTitle(english));
         h.meta.setText(x.code());
         h.itemView.setOnClickListener(v->listener.onClick(x));
         boolean downloaded = downloadedIds.contains(x.id());
+        boolean expired = expiredIds.contains(x.id());
         boolean downloading = downloadingIds.contains(x.id());
-        h.download.setEnabled(!downloaded);
-        h.download.setText(downloaded ? "Downloaded" : downloading ? "Cancel download"
+        h.download.setEnabled(!downloaded || expired);
+        h.download.setText(downloading ? "Cancel download"
+                : expired ? h.download.getContext().getString(R.string.offline_access_refresh)
+                : downloaded ? "Downloaded"
                 : failedIds.contains(x.id()) ? "Retry download" : h.download.getContext().getString(R.string.download_offline));
         h.download.setOnClickListener(v -> {
-            if (downloaded) return;
+            if (downloaded && !expired) return;
             if (downloading) listener.onCancel(x);
             else listener.onDownload(x, h.download);
         });

@@ -7,19 +7,17 @@
         android:name=".HscApplication"
         android:allowBackup="false"
         android:label="@string/app_name"
+        android:icon="@drawable/ic_hsc_brand"
+        android:roundIcon="@drawable/ic_hsc_brand"
         android:supportsRtl="true"
         android:theme="@style/Theme.HscAcademicSolution"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="${allowCleartextTraffic}">
         <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="hscsolution" android:host="payment-result" />
             </intent-filter>
         </activity>
     </application>

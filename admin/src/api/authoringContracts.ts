@@ -44,6 +44,7 @@ export interface QuestionVersionDetail {
   languageCode: string;
   stem: string;
   marks: number;
+  finalAnswer?: string | null;
   lockVersion: number;
   options: McqOption[];
   explanations: McqExplanation[];
@@ -63,6 +64,7 @@ export interface SolutionVersionDetail {
   versionNo: number;
   languageCode: string;
   summary?: string;
+  finalAnswer?: string | null;
   lockVersion: number;
   steps: SolutionStep[];
 }
@@ -75,6 +77,11 @@ export interface QuestionSummary {
   difficulty?: Difficulty;
   status: ContentStatus;
   currentVersionId?: string;
+  languageCode?: string | null;
+  stemPreview?: string | null;
+  marks?: number | null;
+  versionNo?: number | null;
+  hasSolution?: boolean;
 }
 
 export interface QuestionDetail {
@@ -85,11 +92,13 @@ export interface QuestionDetail {
   difficulty?: Difficulty;
   status: ContentStatus;
   currentVersionId?: string;
+  publishedVersionId?: string | null;
   version?: QuestionVersionDetail | null;
   solution?: {
     id: string;
     status: ContentStatus;
     currentVersionId?: string;
+    publishedVersionId?: string | null;
     version?: SolutionVersionDetail | null;
   } | null;
 }

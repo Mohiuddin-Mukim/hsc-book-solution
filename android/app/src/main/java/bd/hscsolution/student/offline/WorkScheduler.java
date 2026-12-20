@@ -15,6 +15,18 @@ public final class WorkScheduler {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("analytics-upload", ExistingPeriodicWorkPolicy.KEEP, request);
     }
 
+    public static void scheduleAnalyticsUploadNow(Context context) {
+        Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED).build();
+        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(
+                bd.hscsolution.student.analytics.AnalyticsUploadWorker.class)
+                .setConstraints(constraints)
+                .addTag("analytics-upload")
+                .build();
+        WorkManager.getInstance(context).enqueueUniqueWork(
+                "analytics-upload-now", ExistingWorkPolicy.APPEND_OR_REPLACE, request);
+    }
+
     public static void scheduleBaselineSync(Context context) {
         Constraints constraints = new Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED).build();

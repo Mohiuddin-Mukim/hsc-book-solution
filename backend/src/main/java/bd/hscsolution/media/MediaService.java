@@ -26,14 +26,17 @@ public class MediaService {
     private final MediaStorageRouter storage;
     private final MediaProperties props;
     private final AuditService audit;
+    private final bd.hscsolution.catalog.repository.BookRepository books;
+    private final org.springframework.jdbc.core.JdbcTemplate db;
 
     public MediaService(MediaAssetRepository assets, QuestionMediaAttachmentRepository qAttachments,
                         SolutionStepMediaAttachmentRepository sAttachments, QuestionVersionRepository qVersions,
                         SolutionStepRepository steps, MediaValidationService validator, MediaStorageRouter storage,
-                        MediaProperties props, AuditService audit) {
+                        MediaProperties props, AuditService audit, bd.hscsolution.catalog.repository.BookRepository books,
+                        org.springframework.jdbc.core.JdbcTemplate db) {
         this.assets=assets; this.qAttachments=qAttachments; this.sAttachments=sAttachments;
         this.qVersions=qVersions; this.steps=steps; this.validator=validator; this.storage=storage;
-        this.props=props; this.audit=audit;
+        this.props=props; this.audit=audit; this.books=books; this.db=db;
     }
 
     @Transactional
@@ -171,14 +174,55 @@ public class MediaService {
     }
 
     private boolean isPublishedReference(UUID assetId) {
-        return qAttachments.findAll().stream().anyMatch(a ->
-                Objects.equals(a.getMediaAsset().getId(), assetId)
-                        && a.getQuestionVersion().getQuestion().getPublishedVersionId() != null
-                        && Objects.equals(a.getQuestionVersion().getQuestion().getPublishedVersionId(), a.getQuestionVersion().getId()))
-                || sAttachments.findAll().stream().anyMatch(a ->
-                Objects.equals(a.getMediaAsset().getId(), assetId)
-                        && a.getSolutionStep().getSolutionVersion().getSolution().getPublishedVersionId() != null
-                        && Objects.equals(a.getSolutionStep().getSolutionVersion().getSolution().getPublishedVersionId(), a.getSolutionStep().getSolutionVersion().getId()));
+        // Cover images and published content-block references
+        if (books.existsByCoverMediaAssetId(assetId)
+                || Boolean.TRUE.equals(db.queryForObject(
+                "select exists(select 1 from paper where cover_media_asset_id=?)", Boolean.class, assetId))
+                || Boolean.TRUE.equals(db.queryForObject(
+                "select exists(select 1 from chapter where cover_media_asset_id=?)", Boolean.class, assetId))
+                || Boolean.TRUE.equals(db.queryForObject(
+                "select exists(select 1 from content_item ci join content_block cb on cb.id=ci.block_id where cb.status='PUBLISHED' and ci.metadata->>'mediaAssetId'=?)",
+                Boolean.class, assetId.toString()))) {
+            return true;
+        }
+
+        // Question media: allow if attached to a version that is published
+        // either via legacy question.published_version_id OR question_language_state.
+        Boolean questionPublished = db.queryForObject("""
+            select exists(
+              select 1
+              from question_media_attachment qma
+              join question_version qv on qv.id = qma.question_version_id
+              join question q on q.id = qv.question_id
+              left join question_language_state qls
+                on qls.question_id = q.id and qls.language_code = qv.language_code
+              where qma.media_asset_id = ?
+                and (
+                  q.published_version_id = qv.id
+                  or qls.published_version_id = qv.id
+                )
+            )
+            """, Boolean.class, assetId);
+        if (Boolean.TRUE.equals(questionPublished)) return true;
+
+        // Solution-step media: same rule for solution + solution_language_state
+        Boolean solutionPublished = db.queryForObject("""
+            select exists(
+              select 1
+              from solution_step_media_attachment sma
+              join solution_step ss on ss.id = sma.solution_step_id
+              join solution_version sv on sv.id = ss.solution_version_id
+              join solution s on s.id = sv.solution_id
+              left join solution_language_state sls
+                on sls.solution_id = s.id and sls.language_code = sv.language_code
+              where sma.media_asset_id = ?
+                and (
+                  s.published_version_id = sv.id
+                  or sls.published_version_id = sv.id
+                )
+            )
+            """, Boolean.class, assetId);
+        return Boolean.TRUE.equals(solutionPublished);
     }
 
     @Transactional

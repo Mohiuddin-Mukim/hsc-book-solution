@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "2.0",
+  "packageType": "HSC_CHAPTER_PACKAGE",
+  "blocks": [
+    {
+      "externalId": "zip-demo-block-01",
+      "blockType": "WORKED_EXAMPLE",
+      "title": "চিত্রসহ উদাহরণ",
+      "numberLabel": "উদাহরণ ১.১",
+      "items": [
+        {
+          "externalId": "zip-demo-question-node",
+          "nodeType": "QUESTION",
+          "numberLabel": "১.",
+          "question": {
+            "externalId": "zip-demo-question-01",
+            "questionType": "SHORT",
+            "subtype": "SIMPLE",
+            "languageCode": "bn",
+            "stem": "চিত্রটি পর্যবেক্ষণ কর।",
+            "mediaRefs": [
+              "figure-01"
+            ],
+            "solution": {
+              "summary": "চিত্রের ভিত্তিতে উত্তর দাও।",
+              "steps": [
+                {
+                  "title": "পর্যবেক্ষণ",
+                  "body": "চিত্রের বৈশিষ্ট্য শনাক্ত কর।"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "mediaManifest": [
+    {
+      "externalId": "figure-01",
+      "path": "media/figure-01.png",
+      "mimeType": "image/png",
+      "sha256": "442c192257f98d5921ab1a49970f2a7c5cb501b98df8138c77a7507210f7638a",
+      "size": 69,
+      "caption": "উদাহরণ চিত্র",
+      "altText": "একটি নমুনা চিত্র",
+      "role": "ILLUSTRATION",
+      "placement": "AFTER_STEM"
+    }
+  ]
+}

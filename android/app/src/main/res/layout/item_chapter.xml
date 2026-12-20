@@ -1,34 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="@color/reader_card"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="2dp"
-    app:strokeColor="@color/divider"
-    app:strokeWidth="1dp">
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:orientation="vertical"
         android:padding="16dp">
-        <LinearLayout
-            android:layout_width="0dp"
+
+        <TextView
+            android:id="@+id/itemMeta"
+            style="@style/Hsc.Tag.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/itemTitle"
+            style="@style/Hsc.Text.Title"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-            <TextView android:id="@+id/itemTitle" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:textSize="17sp" android:textStyle="bold"
-                android:textColor="@color/text_primary"/>
-            <TextView android:id="@+id/itemMeta" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="6dp"
-                android:textSize="13sp" android:textColor="@color/text_secondary"/>
-        </LinearLayout>
-        <Button android:id="@+id/downloadButton" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text="@string/download_offline"/>
+            android:layout_marginTop="8dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/downloadButton"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="10dp"
+            android:text="@string/download_offline" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

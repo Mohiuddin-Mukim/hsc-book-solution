@@ -1,1 +1,53 @@
-package bd.hscsolution.student.profile;import androidx.lifecycle.*;import java.util.concurrent.*;import okhttp3.MultipartBody;public final class ProfileViewModel extends ViewModel{public sealed interface State permits Loading,Ready,Error,Busy,Avatar{}public record Loading()implements State{}public record Ready(ProfileModels.ProfileResponse data)implements State{}public record Error(String message)implements State{}public record Busy()implements State{}private final ProfileRepository repo;private final MutableLiveData<State>state=new MutableLiveData<>();private final ExecutorService ex=Executors.newSingleThreadExecutor();public ProfileViewModel(ProfileRepository r){repo=r;}public LiveData<State>state(){return state;}public void load(){state.postValue(new Loading());ex.execute(()->{try{state.postValue(new Ready(repo.get()));}catch(Exception e){state.postValue(new Error(msg(e)));}});}public void update(ProfileModels.UpdateRequest r){ex.execute(()->{try{state.postValue(new Ready(repo.update(r)));}catch(Exception e){state.postValue(new Error(msg(e)));}});}public void password(ProfileModels.PasswordChangeRequest r){state.postValue(new Busy());ex.execute(()->{try{repo.password(r);state.postValue(new Ready(repo.get()));}catch(Exception e){state.postValue(new Error(msg(e)));}});}public void note(String id,String note){ex.execute(()->{try{repo.note(id,note);load();}catch(Exception e){state.postValue(new Error(msg(e)));}});}public void loadAvatar(){ex.execute(()->{try{state.postValue(new Avatar(repo.avatarBytes()));}catch(Exception ignored){}});}public record Avatar(byte[] bytes) implements State{}public void avatar(MultipartBody.Part p){state.postValue(new Busy());ex.execute(()->{try{state.postValue(new Ready(repo.avatar(p)));}catch(Exception e){state.postValue(new Error(msg(e)));}});}private static String msg(Exception e){return e.getMessage()==null?"Could not update profile. Please try again.":e.getMessage();}@Override protected void onCleared(){ex.shutdownNow();}}
+package bd.hscsolution.student.profile;
+
+import androidx.lifecycle.*;
+import java.util.concurrent.*;
+import okhttp3.MultipartBody;
+
+public final class ProfileViewModel extends ViewModel {
+    public sealed interface State permits Loading, Ready, Error, Busy, Avatar {}
+    public record Loading() implements State {}
+    public record Ready(ProfileModels.ProfileResponse data) implements State {}
+    public record Error(String message) implements State {}
+    public record Busy() implements State {}
+    public record Avatar(byte[] bytes) implements State {}
+
+    private final ProfileRepository repo;
+    private final MutableLiveData<State> state = new MutableLiveData<>();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    public ProfileViewModel(ProfileRepository repo) { this.repo = repo; }
+    public LiveData<State> state() { return state; }
+
+    public void load() {
+        state.postValue(new Loading());
+        executor.execute(() -> { try { state.postValue(new Ready(repo.get())); }
+            catch (Exception e) { state.postValue(new Error(message(e))); } });
+    }
+    public void update(ProfileModels.UpdateRequest request) {
+        executor.execute(() -> { try { state.postValue(new Ready(repo.update(request))); }
+            catch (Exception e) { state.postValue(new Error(message(e))); } });
+    }
+    public void password(ProfileModels.PasswordChangeRequest request) {
+        state.postValue(new Busy());
+        executor.execute(() -> { try { repo.password(request); state.postValue(new Ready(repo.get())); }
+            catch (Exception e) { state.postValue(new Error(message(e))); } });
+    }
+    public void note(String id, String note) {
+        executor.execute(() -> { try { repo.note(id, note); load(); }
+            catch (Exception e) { state.postValue(new Error(message(e))); } });
+    }
+    public void loadAvatar() {
+        executor.execute(() -> { try { state.postValue(new Avatar(repo.avatarBytes())); }
+            catch (Exception ignored) { /* Avatar is optional; profile remains usable. */ } });
+    }
+    public void avatar(MultipartBody.Part part) {
+        state.postValue(new Busy());
+        executor.execute(() -> { try { state.postValue(new Ready(repo.avatar(part))); }
+            catch (Exception e) { state.postValue(new Error(message(e))); } });
+    }
+    private static String message(Exception e) {
+        return bd.hscsolution.student.network.UserFacingError.message(e);
+    }
+    @Override protected void onCleared() { executor.shutdownNow(); }
+}

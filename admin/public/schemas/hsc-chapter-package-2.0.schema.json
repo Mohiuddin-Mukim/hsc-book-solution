@@ -1,0 +1,643 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hscacademic.local/schemas/hsc-chapter-package-2.0.schema.json",
+  "title": "HSC Academic Solution Chapter Package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "packageType",
+    "blocks"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "2.0"
+    },
+    "packageType": {
+      "const": "HSC_CHAPTER_PACKAGE"
+    },
+    "bookId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "paperId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "chapterId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "book": {
+      "$ref": "#/$defs/reference"
+    },
+    "paper": {
+      "$ref": "#/$defs/reference"
+    },
+    "chapter": {
+      "$ref": "#/$defs/reference"
+    },
+    "mediaManifest": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/media"
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "externalId": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "titleEn": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "titleBn": {
+          "type": "string",
+          "maxLength": 240
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "externalId",
+        "path",
+        "mimeType",
+        "sha256"
+      ],
+      "properties": {
+        "externalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mimeType": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "caption": {
+          "type": "string"
+        },
+        "altText": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "STATEMENT",
+            "ILLUSTRATION",
+            "GRAPH",
+            "DIAGRAM",
+            "OTHER"
+          ]
+        },
+        "placement": {
+          "type": "string"
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "externalId",
+        "blockType",
+        "items"
+      ],
+      "properties": {
+        "externalId": {
+          "type": "string"
+        },
+        "blockType": {
+          "enum": [
+            "STUDENTS_WORK",
+            "WORKED_EXAMPLE",
+            "EXAMPLE",
+            "THEORY_MCQ",
+            "MCQ",
+            "CQ",
+            "SHORT_QUESTION",
+            "EXERCISE",
+            "QUESTION_GROUP",
+            "TOPIC_GROUP",
+            "INSTRUCTION",
+            "PASSAGE",
+            "CUSTOM"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "numberLabel": {
+          "type": "string"
+        },
+        "displayOrder": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "externalId",
+        "nodeType"
+      ],
+      "properties": {
+        "externalId": {
+          "type": "string"
+        },
+        "nodeType": {
+          "enum": [
+            "GROUP",
+            "TOPIC",
+            "QUESTION",
+            "INSTRUCTION",
+            "PASSAGE",
+            "MEDIA"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "numberLabel": {
+          "type": "string"
+        },
+        "displayOrder": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "question": {
+          "$ref": "#/$defs/question"
+        },
+        "mediaRef": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "nodeType": {
+                "const": "QUESTION"
+              }
+            },
+            "required": [
+              "nodeType"
+            ]
+          },
+          "then": {
+            "required": [
+              "question"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "nodeType": {
+                "const": "MEDIA"
+              }
+            },
+            "required": [
+              "nodeType"
+            ]
+          },
+          "then": {
+            "required": [
+              "mediaRef"
+            ]
+          }
+        }
+      ]
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "externalId",
+        "questionType",
+        "stem"
+      ],
+      "properties": {
+        "externalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "numberLabel": {
+          "type": "string"
+        },
+        "questionType": {
+          "enum": [
+            "MCQ",
+            "CQ",
+            "SHORT",
+            "NUMERICAL",
+            "OTHER"
+          ]
+        },
+        "subtype": {
+          "type": "string"
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": [
+            "BN",
+            "EN",
+            "bn",
+            "en"
+          ],
+          "default": "BN"
+        },
+        "marks": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stem": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topicExternalId": {
+          "type": "string"
+        },
+        "boardYears": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "boardCode",
+              "year"
+            ],
+            "properties": {
+              "boardCode": {
+                "type": "string"
+              },
+              "boardName": {
+                "type": "string"
+              },
+              "year": {
+                "type": "integer",
+                "minimum": 1950,
+                "maximum": 2150
+              },
+              "session": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "mcqOptions": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "optionKey",
+              "optionText",
+              "correct"
+            ],
+            "properties": {
+              "optionKey": {
+                "type": "string"
+              },
+              "optionText": {
+                "type": "string"
+              },
+              "correct": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "mcqExplanation": {
+          "type": "string"
+        },
+        "subparts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "body"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "marks": {
+                "type": "number",
+                "minimum": 0
+              },
+              "mediaRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "situationRef": {
+          "type": "string"
+        },
+        "mediaRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "classifications": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "finalAnswer": {
+          "type": "string"
+        },
+        "solution": {
+          "$ref": "#/$defs/solution"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "translations": {
+          "type": "array",
+          "maxItems": 1,
+          "description": "Optional second language version of the same Question ID. The primary language is languageCode.",
+          "items": {
+            "$ref": "#/$defs/questionTranslation"
+          }
+        },
+        "sourceLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "sourceYear": {
+          "type": "integer",
+          "minimum": 1950,
+          "maximum": 2150
+        },
+        "sourceTag": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "examBoard": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "questionType": {
+                "const": "MCQ"
+              }
+            },
+            "required": [
+              "questionType"
+            ]
+          },
+          "then": {
+            "required": [
+              "mcqOptions"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "questionType": {
+                "const": "CQ"
+              }
+            },
+            "required": [
+              "questionType"
+            ]
+          },
+          "then": {
+            "required": [
+              "subparts"
+            ]
+          }
+        }
+      ]
+    },
+    "solution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "finalAnswer": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "body"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "mediaRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "metadata": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "questionTranslation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "languageCode",
+        "stem"
+      ],
+      "properties": {
+        "languageCode": {
+          "type": "string",
+          "enum": [
+            "BN",
+            "EN",
+            "bn",
+            "en"
+          ]
+        },
+        "stem": {
+          "type": "string",
+          "minLength": 1
+        },
+        "marks": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mcqOptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "optionKey",
+              "optionText",
+              "correct"
+            ],
+            "properties": {
+              "optionKey": {
+                "type": "string"
+              },
+              "optionText": {
+                "type": "string"
+              },
+              "correct": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "mcqExplanation": {
+          "type": "string"
+        },
+        "finalAnswer": {
+          "type": "string"
+        },
+        "solution": {
+          "$ref": "#/$defs/solution"
+        },
+        "mediaRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subparts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "body"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "marks": {
+                "type": "number",
+                "minimum": 0
+              },
+              "mediaRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "metadata": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

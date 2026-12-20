@@ -48,7 +48,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPersonName"
-                android:textColor="#212121"
+                android:textColor="@color/text_primary"
                 android:textColorHint="#757575"
                 android:textSize="16sp"
                 android:alpha="1"/>
@@ -68,7 +68,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textEmailAddress"
-                android:textColor="#212121"
+                android:textColor="@color/text_primary"
                 android:textColorHint="#757575"
                 android:textSize="16sp"
                 android:alpha="1"/>
@@ -89,7 +89,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword"
-                android:textColor="#212121"
+                android:textColor="@color/text_primary"
                 android:textColorHint="#757575"
                 android:textSize="16sp"
                 android:alpha="1"/>
@@ -110,7 +110,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword"
-                android:textColor="#212121"
+                android:textColor="@color/text_primary"
                 android:textColorHint="#757575"
                 android:textSize="16sp"
                 android:alpha="1"/>

@@ -12,5 +12,6 @@ public final class SearchDtos {
             UUID subjectId, String subjectCode, String subjectName,
             UUID paperId, String paperCode, String paperName,
             String languageCode, QuestionType questionType, Difficulty difficulty,
-            BigDecimal marks, UUID versionId, double relevanceScore) {}
+            BigDecimal marks, UUID versionId, double relevanceScore,
+            String numberLabel, String stemPreview) {}
 }

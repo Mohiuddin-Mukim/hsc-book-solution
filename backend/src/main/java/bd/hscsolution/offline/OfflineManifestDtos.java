@@ -19,7 +19,9 @@ public final class OfflineManifestDtos {
             OffsetDateTime generatedAt,
             OffsetDateTime accessUntil,
             List<Item> items,
-            MathAssets mathAssets) {}
+            MathAssets mathAssets,
+            String ownerUserId,
+            boolean entitlementRequired) {}
 
     public record Item(
             String resourceType,

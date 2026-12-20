@@ -1,0 +1,1 @@
+export default function Loading(){return <div className="container page-pad"><div className="skeleton hero-skeleton"/><div className="catalog-grid">{[1,2,3].map(i=><div className="skeleton catalog-skeleton" key={i}/>)}</div></div>}

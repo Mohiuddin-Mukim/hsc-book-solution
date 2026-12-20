@@ -23,7 +23,7 @@ public final class SearchFragment extends Fragment {
     private ContentRepository repository;
     private EditText query;
     // Spinner ভেরিয়েবল বাদ দিয়ে সিলেক্টেড পজিশন রাখা হলো
-    private int selectedLangPos = 0, selectedTypePos = 0, selectedDiffPos = 0;
+    private int selectedLangPos = 2, selectedTypePos = 0, selectedDiffPos = 0;
     private Button next, prev;
     private TextView pageLabel, empty, error;
     private int page = 0;
@@ -69,6 +69,7 @@ public final class SearchFragment extends Fragment {
             if (s instanceof SearchState.Error e) {
                 error.setText(e.message()); error.setVisibility(View.VISIBLE);
                 empty.setVisibility(View.GONE); next.setEnabled(false); prev.setEnabled(false);
+                ErrorDialog.show(this, e.message(), () -> runSearch(page));
             } else if (s instanceof SearchState.Success ok) {
                 var d = ok.data();
                 List<CatalogModels.SearchResult> rows = d.content() == null ? List.of() : d.content();
@@ -77,7 +78,7 @@ public final class SearchFragment extends Fragment {
                 error.setVisibility(View.GONE);
                 empty.setText(rows.isEmpty() ? getString(R.string.search_no_results) : "");
                 empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
-                pageLabel.setText("Page " + (d.page() + 1) + " of " + Math.max(1, d.totalPages()));
+                pageLabel.setText(getString(R.string.page_x_of_y, d.page() + 1, Math.max(1, d.totalPages())));
                 prev.setEnabled(d.page() > 0);
                 next.setEnabled(d.page() + 1 < d.totalPages());
             } else if (s instanceof SearchState.Idle) {
@@ -103,7 +104,7 @@ public final class SearchFragment extends Fragment {
         view.findViewById(R.id.clearSearchButton).setOnClickListener(v -> {
             query.setText("");
             subjectId = null; paperId = null; chapterId = null;
-            selectedLangPos = 0; selectedTypePos = 0; selectedDiffPos = 0;
+            selectedLangPos = 2; selectedTypePos = 0; selectedDiffPos = 0;
             page = 0;
         });
     }
@@ -156,7 +157,10 @@ public final class SearchFragment extends Fragment {
                 List<FilterOption> options = new ArrayList<>(); options.add(allSubject);
                 for (CatalogModels.SubjectItem x : data.items()) options.add(new FilterOption(x.id(), x.name()));
                 requireActivity().runOnUiThread(() -> setOptions(subject, options));
-            } catch (Exception ignored) {}
+            } catch (Exception failure) {
+                if (isAdded()) requireActivity().runOnUiThread(() -> ErrorDialog.show(this,
+                        bd.hscsolution.student.network.UserFacingError.message(failure)));
+            }
         });
 
         subject.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -174,7 +178,10 @@ public final class SearchFragment extends Fragment {
                         List<FilterOption> options = new ArrayList<>(); options.add(allPaper);
                         for (var x : data.items()) options.add(new FilterOption(x.id(), x.name()));
                         requireActivity().runOnUiThread(() -> setOptions(paper, options));
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        if (isAdded()) requireActivity().runOnUiThread(() -> ErrorDialog.show(SearchFragment.this,
+                                bd.hscsolution.student.network.UserFacingError.message(failure)));
+                    }
                 });
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}
@@ -191,7 +198,10 @@ public final class SearchFragment extends Fragment {
                         List<FilterOption> options = new ArrayList<>(); options.add(allChapter);
                         for (var x : data.items()) options.add(new FilterOption(x.id(), x.title()));
                         requireActivity().runOnUiThread(() -> setOptions(chapter, options));
-                    } catch (Exception ignored) {}
+                    } catch (Exception failure) {
+                        if (isAdded()) requireActivity().runOnUiThread(() -> ErrorDialog.show(SearchFragment.this,
+                                bd.hscsolution.student.network.UserFacingError.message(failure)));
+                    }
                 });
             }
             @Override public void onNothingSelected(AdapterView<?> p) {}

@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="14dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/surface"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="2dp"
-    app:strokeColor="?attr/colorControlHighlight"
-    app:strokeWidth="1dp">
+    android:foreground="?attr/selectableItemBackground">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,7 +14,6 @@
         android:orientation="vertical"
         android:padding="18dp">
 
-        <!-- Top Row: Plan Title + Discount Badge -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -28,32 +22,23 @@
 
             <TextView
                 android:id="@+id/planName"
+                style="@style/Hsc.Text.Title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:layout_marginEnd="10dp"
+                android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:textSize="18sp" />
 
             <TextView
                 android:id="@+id/planDiscount"
+                style="@style/Hsc.Tag.Accent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="?attr/colorControlHighlight"
-                android:paddingStart="10dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp"
-                android:textColor="@color/secondary"
-                android:textSize="11.5sp"
-                android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Price Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -63,67 +48,44 @@
 
             <TextView
                 android:id="@+id/planSalePrice"
+                style="@style/Hsc.Text.Display"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textColor="@color/primary" />
 
             <TextView
                 android:id="@+id/planOriginalPrice"
+                style="@style/Hsc.Text.Secondary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
-                android:layout_marginBottom="2dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp"
+                android:layout_marginBottom="4dp"
                 android:visibility="gone" />
         </LinearLayout>
 
-
         <TextView
             android:id="@+id/planAccessStatus"
+            style="@style/Hsc.Tag.Success"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/secondary"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:layout_marginTop="10dp"
             android:visibility="gone" />
 
-        <!-- Description -->
         <TextView
             android:id="@+id/planDescription"
+            style="@style/Hsc.Text.Secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:lineSpacingExtra="2dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="13.5sp"
+            android:layout_marginTop="10dp"
             android:visibility="gone" />
 
-        <!-- Subtle Divider -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="14dp"
-            android:layout_marginBottom="14dp"
-            android:alpha="0.12"
-            android:background="@color/text_secondary" />
-
-        <!-- Action Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/planBuyButton"
-            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+            style="@style/Widget.Hsc.Button"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="Choose plan"
-            android:textAllCaps="false"
-            android:textSize="14sp"
-            app:cornerRadius="12dp" />
-
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="48dp"
+            android:text="@string/choose_plan" />
     </LinearLayout>
-
 </com.google.android.material.card.MaterialCardView>

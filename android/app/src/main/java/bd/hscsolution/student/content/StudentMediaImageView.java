@@ -30,7 +30,7 @@ public class StudentMediaImageView extends androidx.appcompat.widget.AppCompatIm
 
         // যদি রিলেটিভ পাথ আসে (যেমন "/api/v1/media/..."), তবে বেস ডোমেইন যুক্ত করে নেবে
         if (url != null && url.startsWith("/")) {
-            url = "http://192.168.0.107:8080" + url;
+            url = "http://192.168.0.103:8080" + url;
         }
 
         android.util.Log.d("MEDIA_DEBUG", "Loading Image URL: " + url);

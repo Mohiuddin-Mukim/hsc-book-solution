@@ -20,6 +20,18 @@ public final class AnalyticsDtos {
     public record BatchRequest(@NotEmpty @Size(max=100) List<@Valid EventRequest> events) {}
     public record BatchResponse(int accepted, int duplicates) {}
 
+    public record EventRow(UUID id, UUID userId, String eventName, OffsetDateTime eventTime,
+                           boolean capturedOffline, OffsetDateTime syncReceivedAt,
+                           String clientPlatform, String appVersion, String featureKey,
+                           String screenName, String chapterId, String blockId, String questionId,
+                           String sessionId, Long sessionDurationMs, Long activeDurationMs,
+                           Map<String,Object> properties) {}
+
+    public record SessionMetric(String platform, long sessions, long uniqueUsers,
+                                long totalDurationMs, long averageDurationMs,
+                                long totalActiveDurationMs) {}
+    public record EventPage(List<EventRow> items, long count, int page, int pageSize, int totalPages) {}
+
     public record MetricRow(
         LocalDate date, String eventName, String dimensionKey, String dimensionValue,
         long count, BigDecimal sum
@@ -33,6 +45,10 @@ public final class AnalyticsDtos {
         List<MetricRow> downloads,
         List<MetricRow> imports,
         List<MetricRow> subscriptionFunnel,
-        List<MetricRow> paymentOutcomes
+        List<MetricRow> paymentOutcomes,
+        List<MetricRow> platformBreakdown,
+        List<MetricRow> trafficTrend,
+        List<SessionMetric> sessionMetrics,
+        long crossPlatformUsers
     ) {}
 }

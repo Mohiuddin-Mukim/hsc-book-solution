@@ -18,7 +18,7 @@ public interface ContentApi {
 
     @GET("catalog/subjects/{subjectId}/books")
     Call<CatalogModels.PageResponse<CatalogModels.BookItem>> books(
-            @Path("subjectId") String subjectId, @Query("page") int page, @Query("size") int size);
+            @Path("subjectId") String subjectId, @Query("page") int page, @Query("size") int size, @Query("paperId") String paperId);
 
     @GET("catalog/books/{bookId}/editions")
     Call<CatalogModels.PageResponse<CatalogModels.EditionItem>> editions(
@@ -31,6 +31,9 @@ public interface ContentApi {
     @GET("catalog/chapters/{chapterId}/topics")
     Call<CatalogModels.PageResponse<CatalogModels.TopicItem>> topics(
             @Path("chapterId") String chapterId, @Query("page") int page, @Query("size") int size);
+
+    @GET("catalog/chapters/{chapterId}/content")
+    Call<JsonObject> chapterContent(@Path("chapterId") String chapterId, @Query("language") String language);
 
     @GET("catalog/chapters/{chapterId}/questions")
     Call<CatalogModels.PageResponse<CatalogModels.PublishedQuestionItem>> questions(
@@ -54,7 +57,7 @@ public interface ContentApi {
     Call<BookmarkModels.BookmarkResponse> bookmark(@Path("questionId") String questionId);
 
     @retrofit2.http.PUT("student/bookmarks/{questionId}")
-    Call<BookmarkModels.BookmarkResponse> addBookmark(@Path("questionId") String questionId);
+    Call<BookmarkModels.BookmarkResponse> addBookmark(@Path("questionId") String questionId, @Body java.util.Map<String,String> body);
 
     @retrofit2.http.DELETE("student/bookmarks/{questionId}")
     Call<BookmarkModels.BookmarkResponse> removeBookmark(@Path("questionId") String questionId);

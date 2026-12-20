@@ -24,15 +24,25 @@ spring:
           auth: ${MAIL_SMTP_AUTH:true}
           starttls:
             enable: ${MAIL_SMTP_STARTTLS:true}
+            required: true
+          ssl:
+            trust: smtp.gmail.com
           connectiontimeout: ${MAIL_SMTP_CONNECTION_TIMEOUT_MS:10000}
           timeout: ${MAIL_SMTP_TIMEOUT_MS:10000}
           writetimeout: ${MAIL_SMTP_WRITE_TIMEOUT_MS:10000}
 
 server:
   port: ${SERVER_PORT:8080}
-  forward-headers-strategy: framework
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      # Override with the exact reverse-proxy CIDRs/regex used in production.
+      internal-proxies: '${TRUSTED_PROXY_REGEX:10\.[0-9]+\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+|127\.0\.0\.1}'
 
 management:
+  health:
+    mail:
+      enabled: ${MAIL_HEALTH_CHECK_ENABLED:false}
   endpoints:
     web:
       exposure:
@@ -46,10 +56,10 @@ springdoc:
 
 hsc:
   security:
-    jwt-secret: ${JWT_SECRET:change-this-local-development-secret-to-a-long-random-value-please-mohiuddinmukimmmmm}
+    jwt-secret: ${JWT_SECRET:change-this-local-development-secret-to-a-long-random-value}
     access-token-minutes: ${JWT_ACCESS_MINUTES:15}
     refresh-token-days: ${JWT_REFRESH_DAYS:30}
-    cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:5174}
+    cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:5174,http://localhost:3000}
     bootstrap-admin-email: ${BOOTSTRAP_ADMIN_EMAIL:superadmin15@gmail.com}
     bootstrap-admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:SuperAdmin@123#}
     bootstrap-admin-name: ${BOOTSTRAP_ADMIN_NAME:Super Admin}
@@ -86,12 +96,11 @@ hsc:
 logging:
   level:
     root: INFO
-    org.springframework.security: DEBUG
-    org.springframework.web: DEBUG
+    org.springframework.security: INFO
+    org.springframework.web: INFO
 
 offline:
-  enforce-entitlement: ${OFFLINE_ENFORCE_ENTITLEMENT:false}
-  default-grace-minutes: ${OFFLINE_DEFAULT_GRACE_MINUTES:180}
+  enforce-entitlement: ${OFFLINE_ENFORCE_ENTITLEMENT:true}
   math-renderer: MathJax
   math-renderer-version: 3-bundled
   math-asset-path: /android_asset/mathjax/tex-chtml.js
@@ -118,5 +127,5 @@ analytics:
   max-property-bytes: ${ANALYTICS_MAX_PROPERTY_BYTES:8192}
   raw-event-retention-days: ${ANALYTICS_RAW_EVENT_RETENTION_DAYS:90}
   aggregate-retention-days: ${ANALYTICS_AGGREGATE_RETENTION_DAYS:730}
-  max-past-days: ${ANALYTICS_MAX_PAST_DAYS:7}
+  max-past-days: ${ANALYTICS_MAX_PAST_DAYS:365}
   max-future-minutes: ${ANALYTICS_MAX_FUTURE_MINUTES:5}

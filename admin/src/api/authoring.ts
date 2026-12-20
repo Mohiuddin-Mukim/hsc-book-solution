@@ -1,34 +1,66 @@
-import { authStore } from "../auth/authStore";
+import { apiFetch } from "./http";
 import type {
   QuestionDetail,
   QuestionVersionDetail,
   SolutionVersionDetail,
 } from "./authoringContracts";
-const API = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api/v1";
+
 
 async function req(path: string, init: RequestInit = {}) {
-  const h = new Headers(init.headers);
-  h.set("Content-Type", "application/json");
-  h.set("X-Client-Type", "ADMIN_WEB");
-  const t = authStore.getToken();
-  if (t) h.set("Authorization", `Bearer ${t}`);
-  const r = await fetch(`${API}${path}`, {
-    ...init,
-    headers: h,
-    credentials: "include",
-  });
-  if (!r.ok)
-    throw new Error(
-      (await r.json().catch(() => ({ message: "Request failed" }))).message ??
-        "Request failed",
-    );
-  return r;
+  return apiFetch(path, init, true);
 }
 export const authoringApi = {
-  detail: (qid: string) =>
-    req(`/admin/authoring/questions/${qid}`).then(
+  detail: (qid: string, language?: string) =>
+    req(`/admin/authoring/questions/${qid}${language ? `?language=${encodeURIComponent(language)}` : ""}`).then(
       (r) => r.json() as Promise<QuestionDetail>,
     ),
+  languageStates: (qid: string) =>
+    req(`/admin/authoring/questions/${qid}/languages`).then((r) => r.json() as Promise<Array<{
+      languageCode: string; currentVersionId?: string | null; publishedVersionId?: string | null; status: string;
+      currentVersionNo?: number | null; publishedVersionNo?: number | null;
+      solutionCurrentVersionId?: string | null; solutionPublishedVersionId?: string | null; solutionStatus?: string | null;
+    }>>),
+  unpublishedContent: (chapterId?: string) =>
+    req(`/admin/authoring/unpublished-content${chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : ""}`).then((r) => r.json() as Promise<Array<{
+      questionId: string; chapterId?: string; questionType: string; questionStatus: string; chapterCode: string;
+      languageCode: string; questionVersionId?: string | null; questionPublishedVersionId?: string | null;
+      questionLanguageStatus: string; questionVersionNo?: number | null; stem?: string | null;
+      solutionId?: string | null; solutionVersionId?: string | null; solutionPublishedVersionId?: string | null;
+      solutionLanguageStatus?: string | null; solutionVersionNo?: number | null;
+    }>>),
+  publishBundle: (qid: string, questionVersionId: string, solutionVersionId?: string | null) =>
+    req(`/admin/authoring/questions/${qid}/publish-bundle`, {
+      method: "POST", body: JSON.stringify({ questionVersionId, solutionVersionId: solutionVersionId ?? null }),
+    }).then((r) => r.json()),
+  submitSolutionLanguage: (qid: string, vid: string, note?: string) =>
+    req(`/admin/authoring/questions/${qid}/solution/versions/${vid}/submit`, {
+      method: "POST", body: JSON.stringify({ note }),
+    }).then((r) => r.json()),
+  reviewSolutionLanguage: (qid: string, vid: string, status: "APPROVED" | "CHANGES_REQUESTED", note?: string) =>
+    req(`/admin/authoring/questions/${qid}/solution/versions/${vid}/review`, {
+      method: "POST", body: JSON.stringify({ targetStatus: status, note }),
+    }).then((r) => r.json()),
+  publishSolutionLanguage: (qid: string, vid: string, note?: string) =>
+    req(`/admin/authoring/questions/${qid}/solution/versions/${vid}/publish`, {
+      method: "POST", body: JSON.stringify({ note }),
+    }).then((r) => r.json()),
+  languageQueue: (status = "SUBMITTED") =>
+    req(`/admin/authoring/language-review-queue?status=${encodeURIComponent(status)}`).then((r) => r.json() as Promise<Array<{
+      questionId: string; questionType: string; chapterCode: string; languageCode: string;
+      versionId: string; status: string; versionNo: number; stem: string; marks?: number | null;
+    }>>),
+  submitLanguage: (qid: string, vid: string, note?: string) =>
+    req(`/admin/authoring/questions/${qid}/versions/${vid}/submit`, {
+      method: "POST", body: JSON.stringify({ note }),
+    }).then((r) => r.json()),
+  reviewLanguage: (qid: string, vid: string, status: "APPROVED" | "CHANGES_REQUESTED", note?: string) =>
+    req(`/admin/authoring/questions/${qid}/versions/${vid}/review`, {
+      method: "POST", body: JSON.stringify({ targetStatus: status, note }),
+    }).then((r) => r.json()),
+  publishLanguage: (qid: string, vid: string, note?: string) =>
+    req(`/admin/authoring/questions/${qid}/versions/${vid}/publish`, {
+      method: "POST", body: JSON.stringify({ note }),
+    }).then((r) => r.json()),
   createQuestion: (body: unknown) =>
     req("/admin/catalog/questions", {
       method: "POST",
@@ -47,6 +79,11 @@ export const authoringApi = {
   updateVersion: (qid: string, vid: string, body: unknown) =>
     req(`/admin/authoring/questions/${qid}/versions/${vid}`, {
       method: "PUT",
+      body: JSON.stringify(body),
+    }).then((r) => r.json() as Promise<QuestionVersionDetail>),
+  addQuestionVersion: (qid: string, body: { languageCode: string; stem: string; marks: number; finalAnswer?: string }) =>
+    req(`/admin/catalog/questions/${qid}/versions`, {
+      method: "POST",
       body: JSON.stringify(body),
     }).then((r) => r.json() as Promise<QuestionVersionDetail>),
   createSolution: (qid: string, body: unknown) =>

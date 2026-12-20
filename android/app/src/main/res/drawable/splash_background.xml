@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="@color/surface"/></shape></item>
+    <item android:drawable="@drawable/ic_hsc_brand" android:gravity="center" android:width="144dp" android:height="144dp"/>
+</layer-list>

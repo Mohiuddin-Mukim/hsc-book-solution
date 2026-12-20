@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "2.0",
+  "packageType": "HSC_CHAPTER_PACKAGE",
+  "chapterId": "REPLACE_WITH_CHAPTER_UUID",
+  "metadata": {
+    "subject": "Physics",
+    "batch": "physics-cq",
+    "supportedLanguages": [
+      "BN",
+      "EN"
+    ]
+  },
+  "blocks": [
+    {
+      "externalId": "PHY-CH02-CQ",
+      "blockType": "CQ",
+      "title": "Creative Questions",
+      "numberLabel": "সৃজনশীল প্রশ্ন",
+      "displayOrder": 1,
+      "metadata": {
+        "titleBn": "সৃজনশীল প্রশ্ন",
+        "titleEn": "Creative Questions"
+      },
+      "items": [
+        {
+          "externalId": "PHY-CH02-Q-001",
+          "nodeType": "QUESTION",
+          "question": {
+            "externalId": "PHY-CH02-Q-001",
+            "questionType": "CQ",
+            "languageCode": "BN",
+            "stem": "একটি বস্তুর ভর ২ kg এবং ত্বরণ ৩ m/s²। নিউটনের দ্বিতীয় সূত্র ব্যবহার করে বল নির্ণয় কর।",
+            "subparts": [
+              {
+                "label": "ক",
+                "body": "নিউটনের দ্বিতীয় সূত্রটি লেখ।",
+                "marks": 1
+              },
+              {
+                "label": "খ",
+                "body": "বল নির্ণয় কর।",
+                "marks": 2
+              }
+            ],
+            "sourceLabel": "Board Exam",
+            "sourceYear": 2024,
+            "sourceTag": "Dhaka Board 2024",
+            "boardYears": [
+              {
+                "boardCode": "DHAKA",
+                "boardName": "Dhaka Board",
+                "year": 2024,
+                "session": "HSC"
+              }
+            ],
+            "solution": {
+              "summary": "নিউটনের দ্বিতীয় সূত্র প্রয়োগ।",
+              "steps": [
+                {
+                  "title": "ধাপ ১",
+                  "body": "\\(F=ma=2\\times3=6\\,N\\)"
+                }
+              ]
+            },
+            "translations": [
+              {
+                "languageCode": "EN",
+                "stem": "An object of mass 2 kg accelerates at 3 m/s². Find the force using Newton’s second law.",
+                "subparts": [
+                  {
+                    "label": "a",
+                    "body": "State Newton’s second law.",
+                    "marks": 1
+                  },
+                  {
+                    "label": "b",
+                    "body": "Calculate the force.",
+                    "marks": 2
+                  }
+                ],
+                "solution": {
+                  "summary": "Apply Newton’s second law.",
+                  "steps": [
+                    {
+                      "title": "Step 1",
+                      "body": "\\(F=ma=2\\times3=6\\,N\\)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "examBoard": {
+              "code": "DHAKA",
+              "name": "Dhaka Board",
+              "year": 2024,
+              "session": "HSC"
+            }
+          },
+          "numberLabel": "১"
+        }
+      ]
+    }
+  ],
+  "chapter": {
+    "titleBn": "পদার্থবিজ্ঞান / Physics — অধ্যায় শিরোনাম",
+    "titleEn": "পদার্থবিজ্ঞান / Physics — Chapter title"
+  }
+}

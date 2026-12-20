@@ -34,6 +34,29 @@ public final class OfflineManager {
         return total;
     }
 
+    public static boolean isAccessExpired(OfflineManifestEntity manifest) {
+        if (manifest == null || !manifest.entitlementRequired || manifest.accessUntil == null || manifest.accessUntil.isBlank()) return false;
+        try {
+            return !java.time.OffsetDateTime.parse(manifest.accessUntil).isAfter(java.time.OffsetDateTime.now());
+        } catch (Exception invalidDate) {
+            return true;
+        }
+    }
+
+    /** Paid packages require an expiry; free packages still require a verified account owner. */
+    public static boolean isAccessUnverified(OfflineManifestEntity manifest, String currentUserId) {
+        if (manifest == null || !manifest.userScoped || manifest.ownerUserId == null || manifest.ownerUserId.isBlank()
+                || currentUserId == null || !manifest.ownerUserId.equals(currentUserId)) return true;
+        if (!manifest.entitlementRequired) return false;
+        if (manifest.accessUntil == null || manifest.accessUntil.isBlank()) return true;
+        try {
+            java.time.OffsetDateTime.parse(manifest.accessUntil);
+            return false;
+        } catch (Exception invalidDate) {
+            return true;
+        }
+    }
+
     public static boolean isManifestIntact(AppDatabase db, String manifestId) {
         OfflineManifestEntity manifest = db.offlineManifestDao().find(manifestId);
         if (manifest == null || !manifest.complete) return false;

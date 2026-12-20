@@ -22,7 +22,7 @@ public final class AppContainer {
         AuthApi authApi = apiClient.authApi();
         authRepository = new AuthRepository(authApi, authManager);
         database = AppDatabase.get(context);
-        contentRepository = new bd.hscsolution.student.content.ContentRepository(apiClient, database);
+        contentRepository = new bd.hscsolution.student.content.ContentRepository(context, apiClient, database, authManager);
         commerceRepository = new bd.hscsolution.student.commerce.CommerceRepository(apiClient);
         deviceRepository = new bd.hscsolution.student.device.DeviceRepository(apiClient);
         profileRepository = new bd.hscsolution.student.profile.ProfileRepository(apiClient);

@@ -1,1 +1,25 @@
-<!doctype html><html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>HSC Academic Solution Admin</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#173b8f" />
+    <title>HSC Academic Solution Admin</title>
+    <style>
+      html,body,#root{margin:0;min-height:100%;}
+      .boot-splash{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;background:linear-gradient(145deg,#102d70,#087f8c);color:#fff;font:600 18px system-ui,sans-serif;text-align:center}
+      .boot-splash img{width:min(116px,28vw);height:auto;border-radius:26px;box-shadow:0 18px 55px #071a4655}
+      .boot-splash small{font-size:12px;font-weight:400;letter-spacing:.12em;color:#d7f5ef}
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot-splash" role="status" aria-label="HSC Academic is loading">
+        <img src="/brand/hsc-academic-logo.svg" alt="HSC Academic" />
+        <div>HSC Academic Solution</div>
+        <small>LEARN · PRACTICE · ACHIEVE</small>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

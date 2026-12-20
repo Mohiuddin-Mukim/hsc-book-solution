@@ -53,8 +53,9 @@ public class PublicCatalogController {
     public ResponseEntity<ContentPageResponse<PublicCatalogDtos.BookItem>> books(
             @PathVariable UUID subjectId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return page(s.publicBooks(subjectId, page, size));
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) UUID paperId) {
+        return page(s.publicBooks(subjectId, paperId, page, size));
     }
 
     @GetMapping("/books/{bookId}/editions")
@@ -120,7 +121,10 @@ public class PublicCatalogController {
             @AuthenticationPrincipal AuthPrincipal principal) {
         var d = s.publicDetail(id, language);
         access.requireChapter(d.chapterId(), principal);
-        String etag = "\"q-" + d.id() + "-" + (d.version() == null ? "0" : d.version().id()) + "\"";
+        String questionVersion = d.version() == null ? "0" : d.version().id().toString();
+        String solutionVersion = d.solution() == null || d.solution().version() == null
+                ? "0" : d.solution().version().id().toString();
+        String etag = "\"q-" + d.id() + "-" + questionVersion + "-s-" + solutionVersion + "\"";
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(60, TimeUnit.SECONDS).cachePublic())
                 .eTag(etag)

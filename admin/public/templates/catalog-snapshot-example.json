@@ -1,0 +1,52 @@
+{
+  "format": "HSC_ACADEMIC_CATALOG_SNAPSHOT",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-17T10:00:00Z",
+  "filters": {
+    "subjectId": "11111111-1111-4111-8111-111111111111",
+    "paperId": "22222222-2222-4222-8222-222222222222",
+    "author": "Reference Author",
+    "authorFilterField": "book.metadata.author|authorName|writer|authors"
+  },
+  "mediaPolicy": "Media binaries are not embedded. Preserve matching media asset IDs/storage objects or re-upload assets in the destination.",
+  "tables": {
+    "subject": [
+      {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "code": "PHYSICS",
+        "name": "Physics",
+        "display_order": 1,
+        "is_active": true
+      }
+    ],
+    "subject_translation": [],
+    "paper": [],
+    "book": [],
+    "book_edition": [],
+    "chapter": [],
+    "topic": [],
+    "tag": [],
+    "exam_board": [],
+    "question": [],
+    "question_version": [],
+    "solution": [],
+    "solution_version": [],
+    "solution_step": [],
+    "mcq_option": [],
+    "mcq_explanation": [],
+    "content_block": [],
+    "content_item": [],
+    "question_classification": [],
+    "question_board_year": [],
+    "question_topic": [],
+    "question_tag": [],
+    "question_language_state": [],
+    "solution_language_state": [],
+    "question_media_attachment": [],
+    "solution_step_media_attachment": [],
+    "media_asset": []
+  },
+  "counts": {
+    "subject": 1
+  }
+}

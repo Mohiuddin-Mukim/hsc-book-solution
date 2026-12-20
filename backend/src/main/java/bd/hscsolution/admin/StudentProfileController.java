@@ -58,8 +58,26 @@ public class StudentProfileController {
                 },
                 id
         );
-        List<StudentProfileDtos.BookmarkItem> bm = db.query(
-                "select b.id,b.question_id,coalesce(qv.stem,'Question'),coalesce(s.name,''),coalesce(c.title,''),q.question_type,q.difficulty,b.note,b.created_at,b.updated_at from bookmark b join question q on q.id=b.question_id left join question_version qv on qv.id=q.published_version_id left join chapter c on c.id=q.chapter_id left join paper pa on pa.id=c.paper_id left join subject s on s.id=pa.subject_id where b.user_id=? order by b.updated_at desc limit 5",
+        List<StudentProfileDtos.BookmarkItem> bm = db.query("""
+                select b.id,b.question_id,coalesce(qv.stem,'Question'),coalesce(s.name,''),coalesce(c.title,''),
+                       q.question_type,q.difficulty,b.note,
+                       coalesce(nullif(btrim(q.source_label), ''),
+                                (select string_agg(distinct coalesce(nullif(btrim(eb.name), ''), eb.code), ', ')
+                                 from question_board_year qby
+                                 join exam_board eb on eb.id=qby.board_id
+                                 where qby.question_id=q.id)),
+                       coalesce(q.source_year,
+                                (select max(qby.exam_year) from question_board_year qby where qby.question_id=q.id)),
+                       b.created_at,b.updated_at
+                from bookmark b
+                join question q on q.id=b.question_id
+                left join question_version qv on qv.id=q.published_version_id
+                left join chapter c on c.id=q.chapter_id
+                left join paper pa on pa.id=c.paper_id
+                left join subject s on s.id=pa.subject_id
+                where b.user_id=?
+                order by b.updated_at desc limit 5
+                """,
                 (rs, i) -> new StudentProfileDtos.BookmarkItem(
                         rs.getObject(1, UUID.class).toString(),
                         rs.getObject(2, UUID.class).toString(),
@@ -69,8 +87,10 @@ public class StudentProfileController {
                         rs.getString(6),
                         rs.getString(7),
                         rs.getString(8),
-                        rs.getObject(9).toString(),
-                        rs.getObject(10).toString()
+                        rs.getString(9),
+                        rs.getObject(10) == null ? null : ((Number) rs.getObject(10)).shortValue(),
+                        rs.getObject(11).toString(),
+                        rs.getObject(12).toString()
                 ),
                 id
         );
@@ -249,8 +269,25 @@ public class StudentProfileController {
                 "update bookmark set note=?,updated_at=now() where id=? and user_id=?",
                 blank(r.note()), bookmarkId, uid(p)
         );
-        return db.queryForObject(
-                "select b.id,b.question_id,coalesce(qv.stem,'Question'),coalesce(s.name,''),coalesce(c.title,''),q.question_type,q.difficulty,b.note,b.created_at,b.updated_at from bookmark b join question q on q.id=b.question_id left join question_version qv on qv.id=q.published_version_id left join chapter c on c.id=q.chapter_id left join paper pa on pa.id=c.paper_id left join subject s on s.id=pa.subject_id where b.id=? and b.user_id=?",
+        return db.queryForObject("""
+                select b.id,b.question_id,coalesce(qv.stem,'Question'),coalesce(s.name,''),coalesce(c.title,''),
+                       q.question_type,q.difficulty,b.note,
+                       coalesce(nullif(btrim(q.source_label), ''),
+                                (select string_agg(distinct coalesce(nullif(btrim(eb.name), ''), eb.code), ', ')
+                                 from question_board_year qby
+                                 join exam_board eb on eb.id=qby.board_id
+                                 where qby.question_id=q.id)),
+                       coalesce(q.source_year,
+                                (select max(qby.exam_year) from question_board_year qby where qby.question_id=q.id)),
+                       b.created_at,b.updated_at
+                from bookmark b
+                join question q on q.id=b.question_id
+                left join question_version qv on qv.id=q.published_version_id
+                left join chapter c on c.id=q.chapter_id
+                left join paper pa on pa.id=c.paper_id
+                left join subject s on s.id=pa.subject_id
+                where b.id=? and b.user_id=?
+                """,
                 (rs, i) -> new StudentProfileDtos.BookmarkItem(
                         rs.getObject(1, UUID.class).toString(),
                         rs.getObject(2, UUID.class).toString(),
@@ -260,8 +297,10 @@ public class StudentProfileController {
                         rs.getString(6),
                         rs.getString(7),
                         rs.getString(8),
-                        rs.getObject(9).toString(),
-                        rs.getObject(10).toString()
+                        rs.getString(9),
+                        rs.getObject(10) == null ? null : ((Number) rs.getObject(10)).shortValue(),
+                        rs.getObject(11).toString(),
+                        rs.getObject(12).toString()
                 ),
                 bookmarkId, uid(p)
         );

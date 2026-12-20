@@ -43,6 +43,7 @@ public final class SecureTokenStore {
                 .put("accessToken", tokens.accessToken())
                 .put("refreshToken", tokens.refreshToken())
                 .put("expiresAt", tokens.expiresAtEpochMs())
+                .put("userId", tokens.userId() == null ? org.json.JSONObject.NULL : tokens.userId())
                 .toString();
         String iv = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP);
         String ct = Base64.encodeToString(cipher.doFinal(payload.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
@@ -58,8 +59,9 @@ public final class SecureTokenStore {
                 new GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)));
         org.json.JSONObject payload = new org.json.JSONObject(
                 new String(cipher.doFinal(Base64.decode(ct, Base64.NO_WRAP)), StandardCharsets.UTF_8));
+        String userId = payload.isNull("userId") ? null : payload.optString("userId", null);
         return new AuthTokens(payload.getString("accessToken"),
-                payload.getString("refreshToken"), payload.getLong("expiresAt"));
+                payload.getString("refreshToken"), payload.getLong("expiresAt"), userId);
     }
 
     public synchronized void clear() { prefs().edit().clear().apply(); }

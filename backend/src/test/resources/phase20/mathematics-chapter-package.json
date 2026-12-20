@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "2.0",
+  "packageType": "HSC_CHAPTER_PACKAGE",
+  "chapter": {"code": "MATH-01", "title": "ম্যাট্রিক্স ও নির্ণায়ক"},
+  "blocks": [
+    {"externalId": "math-b01", "blockType": "EXERCISE", "title": "অনুশীলনী", "numberLabel": "Exercise-1", "items": [
+      {"externalId": "math-g01", "nodeType": "GROUP", "title": "Group-A", "numberLabel": "Group-A", "children": [
+        {"externalId": "math-q01-node", "nodeType": "QUESTION", "numberLabel": "১.", "question": {"externalId": "math-q01", "questionType": "SHORT", "subtype": "MATHEMATICAL", "languageCode": "bn", "marks": 2, "stem": "নিচের ম্যাট্রিক্সের determinant নির্ণয় কর: [[2,1],[3,4]]", "solution": {"steps": [{"title": "নির্ণায়ক", "body": "(2×4) − (1×3) = 5"}], "finalAnswer": "5"}}
+        }
+      ]}
+    ]}
+  ]
+}

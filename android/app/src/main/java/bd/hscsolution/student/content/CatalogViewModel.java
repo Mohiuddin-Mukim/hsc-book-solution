@@ -17,7 +17,8 @@ public final class CatalogViewModel extends ViewModel {
 
     public void subjects() { run(() -> repository.subjects(0, 50)); }
     public void papers(String subjectId) { run(() -> repository.papers(subjectId, 0, 50)); }
-    public void books(String subjectId) { run(() -> repository.books(subjectId, 0, 50)); }
+    public void books(String subjectId) { books(subjectId, null); }
+    public void books(String subjectId, String paperId) { run(() -> repository.books(subjectId, paperId, 0, 50)); }
     public void editions(String bookId) { run(() -> repository.editions(bookId, 0, 50)); }
     public void chapters(String paperId) { run(() -> repository.chapters(paperId, 0, 100)); }
     public void questions(String chapterId, String type, String difficulty, String minMarks, String maxMarks, int page) {
@@ -36,8 +37,7 @@ public final class CatalogViewModel extends ViewModel {
             try {
                 state.postValue(new CatalogState.Success(task.get()));
             } catch (Exception e) {
-                String message = e instanceof ApiException a ? a.error().message()
-                        : (e.getMessage() == null ? "Could not load content. Please try again." : e.getMessage());
+                String message = bd.hscsolution.student.network.UserFacingError.message(e);
                 state.postValue(new CatalogState.Error(message));
             }
         });

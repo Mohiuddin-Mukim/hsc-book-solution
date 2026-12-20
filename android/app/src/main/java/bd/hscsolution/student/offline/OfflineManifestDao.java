@@ -19,10 +19,10 @@ public interface OfflineManifestDao {
     @Query("SELECT * FROM offline_manifest WHERE complete=1 ORDER BY updatedAtEpochMs DESC")
     List<OfflineManifestEntity> completeManifests();
 
-    @Query("SELECT * FROM offline_manifest WHERE scopeType=:type AND scopeId=:scopeId AND languageCode=:language AND complete=1 LIMIT 1")
+    @Query("SELECT * FROM offline_manifest WHERE scopeType=:type AND scopeId=:scopeId AND languageCode=:language AND complete=1 ORDER BY updatedAtEpochMs DESC LIMIT 1")
     OfflineManifestEntity findCompleteScope(String type, String scopeId, String language);
 
-    @Query("SELECT * FROM offline_manifest WHERE scopeType=:type AND scopeId=:scopeId AND languageCode=:language AND complete=1")
+    @Query("SELECT * FROM offline_manifest WHERE scopeType=:type AND scopeId=:scopeId AND languageCode=:language AND complete=1 ORDER BY updatedAtEpochMs DESC")
     List<OfflineManifestEntity> completeByScope(String type, String scopeId, String language);
 
     @Query("DELETE FROM offline_manifest")

@@ -34,6 +34,32 @@ export const catalogApi = {
       method: "POST",
       body: JSON.stringify(x),
     }).then((r) => r.json() as Promise<SubjectSummary>),
+  books: (subjectId: string) =>
+    req(`/admin/catalog/books?subjectId=${subjectId}&page=0&size=100`).then((r) => r.json()),
+  createBook: (x: {subjectId:string;paperId?:string|null;title:string;publisher?:string;isbn?:string}) =>
+    req("/admin/catalog/books", {method:"POST", body:JSON.stringify(x)}).then(r=>r.json()),
+  createEdition: (id:string,x:{editionLabel:string;publicationYear:number|null}) => req(`/admin/catalog/books/${id}/editions`,{method:"POST",body:JSON.stringify(x)}).then(r=>r.json()),
+  updateBook: (id:string,x:{subjectId:string;paperId?:string|null;title:string;publisher?:string;isbn?:string}) =>
+    req(`/admin/catalog/manage/books/${id}`, {method:"PUT", body:JSON.stringify(x)}).then(r=>r.json()),
+  archiveBook: (id:string) => req(`/admin/catalog/manage/books/${id}`, {method:"DELETE"}),
+  uploadBookCover: async (id:string,file:File) => {
+    const h=new Headers(); h.set("X-Client-Type","ADMIN_WEB"); const t=authStore.getToken(); if(t)h.set("Authorization",`Bearer ${t}`);
+    const data=new FormData(); data.append("file",file);
+    const r=await fetch(`${API}/admin/catalog/manage/books/${id}/cover`,{method:"POST",headers:h,body:data,credentials:"include"});
+    if(!r.ok)throw new Error((await r.json().catch(()=>({message:"Cover upload failed"}))).message??"Cover upload failed"); return r.json();
+  },
+  createPaper: (x:{subjectId:string;code:string;name:string;paperNumber:number|null;displayOrder:number}) => req("/admin/catalog/papers",{method:"POST",body:JSON.stringify(x)}).then(r=>r.json()),
+  uploadPaperCover: async (id:string,file:File) => {const h=new Headers({"X-Client-Type":"ADMIN_WEB"});const t=authStore.getToken();if(t)h.set("Authorization",`Bearer ${t}`);const f=new FormData();f.append("file",file);const r=await fetch(`${API}/admin/catalog/manage/papers/${id}/cover`,{method:"POST",headers:h,body:f,credentials:"include"});if(!r.ok)throw new Error((await r.json().catch(()=>({message:"Cover upload failed"}))).message??"Cover upload failed");return r.json();},
+  uploadChapterCover: async (id:string,file:File) => {const h=new Headers({"X-Client-Type":"ADMIN_WEB"});const t=authStore.getToken();if(t)h.set("Authorization",`Bearer ${t}`);const f=new FormData();f.append("file",file);const r=await fetch(`${API}/admin/catalog/manage/chapters/${id}/cover`,{method:"POST",headers:h,body:f,credentials:"include"});if(!r.ok)throw new Error((await r.json().catch(()=>({message:"Cover upload failed"}))).message??"Cover upload failed");return r.json();},
+  createChapter: (x:{paperId:string;code:string;title:string;displayOrder:number}) => req("/admin/catalog/chapters",{method:"POST",body:JSON.stringify(x)}).then(r=>r.json()),
+  updateChapter: (id:string,x:{paperId:string;code:string;title:string;displayOrder:number}) => req(`/admin/catalog/manage/chapters/${id}`,{method:"PUT",body:JSON.stringify(x)}).then(r=>r.json()),
+  archiveChapter: (id:string) => req(`/admin/catalog/manage/chapters/${id}`,{method:"DELETE"}),
+  archiveQuestion: (id:string) => req(`/admin/catalog/manage/questions/${id}`,{method:"DELETE"}),
+  restoreQuestion: (id:string) => req(`/admin/catalog/manage/questions/${id}/restore`,{method:"POST"}),
+  questionSource: (id:string) => req(`/admin/catalog/manage/questions/${id}/source`).then(r=>r.json() as Promise<{sourceLabel:string|null;sourceYear:number|null}>),
+  updateQuestionClassification: (id:string, questionType:string, difficulty:string) =>
+    req(`/admin/catalog/manage/questions/${id}/classification`, {method:"PUT", body:JSON.stringify({questionType,difficulty})}).then(r=>r.json()),
+  updateQuestionSource: (id:string, sourceLabel:string, sourceYear:number|null) => req(`/admin/catalog/manage/questions/${id}/source`,{method:"PUT",body:JSON.stringify({sourceLabel:sourceLabel.trim()||null,sourceYear})}).then(r=>r.json()),
   papers: (subjectId: string) =>
     req(`/admin/catalog/papers?subjectId=${subjectId}&page=0&size=100`).then(
       (r) => r.json(),
@@ -42,9 +68,9 @@ export const catalogApi = {
     req(`/admin/catalog/chapters?paperId=${paperId}&page=0&size=100`).then(
       (r) => r.json(),
     ),
-  questions: (chapterId: string) =>
+  questions: (chapterId: string, page = 0, size = 100) =>
     req(
-      `/admin/catalog/questions?chapterId=${chapterId}&publishedOnly=false&page=0&size=100`,
+      `/admin/catalog/questions?chapterId=${chapterId}&publishedOnly=false&page=${page}&size=${size}`,
     ).then((r) => r.json()),
   tags: (page = 0, size = 100) =>
     req(`/admin/catalog/tags?page=${page}&size=${size}`).then((r) => r.json()),

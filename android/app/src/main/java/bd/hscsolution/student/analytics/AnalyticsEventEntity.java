@@ -20,4 +20,7 @@ public class AnalyticsEventEntity {
     public String propertiesJson;
 
     public long createdAtEpochMs;
+
+    /** Local account scope prevents events queued by a signed-out account being attributed to another user. */
+    public String ownerUserId;
 }

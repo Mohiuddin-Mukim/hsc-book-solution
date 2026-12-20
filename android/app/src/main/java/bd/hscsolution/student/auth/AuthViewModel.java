@@ -71,10 +71,8 @@ public final class AuthViewModel extends ViewModel {
             if (ae.error().httpCode() == 401) return "Email or password is incorrect.";
             if (ae.error().httpCode() == 409) return "An account with this email already exists.";
             if (ae.error().httpCode() == 429) return "Too many attempts. Please wait and try again.";
-            if (ae.error().httpCode() == 0) return ae.error().message();
-            return ae.error().message();
         }
-        return e.getMessage() == null ? "Something went wrong. Please try again." : e.getMessage();
+        return bd.hscsolution.student.network.UserFacingError.message(e);
     }
 
     @Override protected void onCleared() { executor.shutdownNow(); }

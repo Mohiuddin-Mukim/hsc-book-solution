@@ -15,10 +15,12 @@ public final class QuestionDetailViewModel extends ViewModel {
 
     private final ContentRepository repository;
     private final MutableLiveData<State> state = new MutableLiveData<>();
+    private final MutableLiveData<String> actionError = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public QuestionDetailViewModel(ContentRepository repository) { this.repository = repository; }
     public LiveData<State> state() { return state; }
+    public LiveData<String> actionError() { return actionError; }
 
     public void load(String questionId, String language) {
         state.postValue(new Loading());
@@ -32,24 +34,27 @@ public final class QuestionDetailViewModel extends ViewModel {
                 }
                 state.postValue(new Success(detail, bm));
             } catch (Exception e) {
-                String msg = e instanceof ApiException a ? a.error().message()
-                        : (e.getMessage() == null ? "Could not load the solution. Please try again." : e.getMessage());
+                String msg = bd.hscsolution.student.network.UserFacingError.message(e);
                 state.postValue(new Error(msg));
             }
         });
     }
 
     public void toggleBookmark(String questionId, boolean currentlyBookmarked) {
+        toggleBookmark(questionId, currentlyBookmarked, null);
+    }
+
+    public void toggleBookmark(String questionId, boolean currentlyBookmarked, String note) {
         executor.execute(() -> {
             try {
                 BookmarkModels.BookmarkResponse result = currentlyBookmarked
                         ? repository.removeBookmark(questionId)
-                        : repository.addBookmark(questionId);
+                        : repository.addBookmark(questionId, note);
                 var current = state.getValue();
                 if (current instanceof Success s)
                     state.postValue(new Success(s.detail(), result));
             } catch (Exception e) {
-                // Keep current reader state; UI can show a transient failure.
+                actionError.postValue(bd.hscsolution.student.network.UserFacingError.message(e));
             }
         });
     }

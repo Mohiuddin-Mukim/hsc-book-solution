@@ -1,0 +1,1 @@
+'use client';import {AlertCircle,X} from 'lucide-react';export function Alert({message,onClose}:{message:string;onClose?:()=>void}){return <div className="alert" role="alert"><AlertCircle size={18}/><span>{message}</span>{onClose&&<button onClick={onClose} aria-label="Close"><X size={16}/></button>}</div>}

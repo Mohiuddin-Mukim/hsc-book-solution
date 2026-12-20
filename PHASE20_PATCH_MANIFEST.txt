@@ -1,0 +1,46 @@
+HSC Academic Solution — Phase 20 incremental patch
+
+Changed existing files: 12
+New files: 25
+Deleted files: 0
+
+Project-relative files:
+admin/public/schemas/hsc-chapter-package-2.0.schema.json
+admin/public/templates/chapter-package-media-example.zip
+admin/public/templates/chemistry-chapter-package.json
+admin/public/templates/mathematics-chapter-package.json
+admin/public/templates/physics-chapter-package.json
+admin/public/templates/zip-manifest.example.json
+admin/src/App.tsx
+admin/src/api/catalog.ts
+admin/src/api/chapterContent.ts
+admin/src/pages/CatalogManagementPage.tsx
+admin/src/pages/ChapterContentBuilderPage.tsx
+admin/src/style.css
+backend/docs/phase20/README.md
+backend/docs/phase20/TEST_RESULTS.md
+backend/docs/phase20/chapter-package-media-example.zip
+backend/docs/phase20/chemistry-chapter-package.json
+backend/docs/phase20/mathematics-chapter-package.json
+backend/docs/phase20/physics-chapter-package.json
+backend/docs/phase20/zip-manifest.example.json
+backend/src/main/java/bd/hscsolution/catalog/controller/AdminCatalogManagementController.java
+backend/src/main/java/bd/hscsolution/catalog/dto/AcademicDtos.java
+backend/src/main/java/bd/hscsolution/catalog/dto/PublicCatalogDtos.java
+backend/src/main/java/bd/hscsolution/catalog/entity/Chapter.java
+backend/src/main/java/bd/hscsolution/catalog/entity/Paper.java
+backend/src/main/java/bd/hscsolution/catalog/service/AcademicCatalogService.java
+backend/src/main/java/bd/hscsolution/content/AdminChapterContentController.java
+backend/src/main/java/bd/hscsolution/content/BlockContentService.java
+backend/src/main/java/bd/hscsolution/content/StudentChapterContentController.java
+backend/src/main/java/bd/hscsolution/content/StudentChapterContentService.java
+backend/src/main/java/bd/hscsolution/media/MediaService.java
+backend/src/main/java/bd/hscsolution/offline/OfflineManifestService.java
+backend/src/main/resources/db/migration/V20__hybrid_block_content_architecture.sql
+backend/src/main/resources/package-schema/hsc-chapter-package-2.0.schema.json
+backend/src/test/java/bd/hscsolution/content/BlockContentPackageValidationTest.java
+backend/src/test/resources/phase20/chemistry-chapter-package.json
+backend/src/test/resources/phase20/mathematics-chapter-package.json
+backend/src/test/resources/phase20/physics-chapter-package.json
+
+Apply by extracting this ZIP over the matching project root. Review backend/docs/phase20/README.md and TEST_RESULTS.md before applying.

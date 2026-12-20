@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "2.0",
+  "packageType": "HSC_CHAPTER_PACKAGE",
+  "chapterId": "REPLACE_WITH_CHAPTER_UUID",
+  "metadata": {
+    "subject": "Chemistry",
+    "batch": "chemistry-mcq",
+    "supportedLanguages": [
+      "BN",
+      "EN"
+    ]
+  },
+  "blocks": [
+    {
+      "externalId": "CHEM-CH03-MCQ",
+      "blockType": "MCQ",
+      "title": "MCQ",
+      "numberLabel": "বহুনির্বাচনি",
+      "displayOrder": 1,
+      "metadata": {
+        "titleBn": "বহুনির্বাচনি প্রশ্ন",
+        "titleEn": "Multiple Choice Questions"
+      },
+      "items": [
+        {
+          "externalId": "CHEM-CH03-Q-001",
+          "nodeType": "QUESTION",
+          "question": {
+            "externalId": "CHEM-CH03-Q-001",
+            "questionType": "MCQ",
+            "languageCode": "BN",
+            "stem": "পানির রাসায়নিক সংকেত কোনটি?",
+            "mcqOptions": [
+              {
+                "optionKey": "A",
+                "optionText": "CO₂",
+                "correct": false
+              },
+              {
+                "optionKey": "B",
+                "optionText": "H₂O",
+                "correct": true
+              },
+              {
+                "optionKey": "C",
+                "optionText": "O₂",
+                "correct": false
+              },
+              {
+                "optionKey": "D",
+                "optionText": "NaCl",
+                "correct": false
+              }
+            ],
+            "mcqExplanation": "পানির রাসায়নিক সংকেত H₂O।",
+            "sourceLabel": "Model Test",
+            "sourceYear": 2025,
+            "sourceTag": "Model Test 2025",
+            "solution": {
+              "summary": "পানির অণুতে দুটি হাইড্রোজেন ও একটি অক্সিজেন পরমাণু থাকে.",
+              "steps": [
+                {
+                  "title": "ব্যাখ্যা",
+                  "body": "পানির সংকেত \\(H_2O\\)।"
+                }
+              ]
+            },
+            "translations": [
+              {
+                "languageCode": "EN",
+                "stem": "What is the chemical formula of water?",
+                "mcqOptions": [
+                  {
+                    "optionKey": "A",
+                    "optionText": "CO₂",
+                    "correct": false
+                  },
+                  {
+                    "optionKey": "B",
+                    "optionText": "H₂O",
+                    "correct": true
+                  },
+                  {
+                    "optionKey": "C",
+                    "optionText": "O₂",
+                    "correct": false
+                  },
+                  {
+                    "optionKey": "D",
+                    "optionText": "NaCl",
+                    "correct": false
+                  }
+                ],
+                "solution": {
+                  "summary": "A water molecule contains two hydrogen atoms and one oxygen atom."
+                }
+              }
+            ]
+          },
+          "numberLabel": "১"
+        }
+      ]
+    }
+  ],
+  "chapter": {
+    "titleBn": "রসায়ন / Chemistry — অধ্যায় শিরোনাম",
+    "titleEn": "রসায়ন / Chemistry — Chapter title"
+  }
+}

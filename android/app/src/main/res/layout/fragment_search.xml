@@ -1,54 +1,155 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="@color/surface">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:orientation="vertical">
+
     <LinearLayout
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="16dp" android:gravity="center_vertical">
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/searchInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:hint="Search questions" android:singleLine="true"
-                android:imeOptions="actionSearch"/>
-        </com.google.android.material.textfield.TextInputLayout>
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            style="@style/Hsc.Text.Headline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/search_title" />
+
+        <TextView
+            style="@style/Hsc.Text.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/search_subtitle" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/search_questions"
+                app:startIconDrawable="@drawable/ic_search"
+                app:startIconTint="@color/text_secondary">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/searchInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/filterButton"
+                style="@style/Widget.Hsc.Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="56dp"
+                android:layout_marginStart="8dp"
+                android:text="@string/filters"
+                app:icon="@drawable/ic_tune" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/searchPageLabel"
+            style="@style/Hsc.Text.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="end" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/searchProgress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_margin="12dp"
+        android:indeterminateTint="@color/primary"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/searchError"
+        style="@style/Hsc.Text.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_error_soft"
+        android:padding="14dp"
+        android:textColor="@color/on_error_container"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/searchEmpty"
+        style="@style/Hsc.Text.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:drawablePadding="12dp"
+        android:gravity="center"
+        android:padding="36dp"
+        app:drawableTint="@color/text_tertiary"
+        app:drawableTopCompat="@drawable/ic_search" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/searchResultList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingStart="20dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="12dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
+
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/filterButton" android:layout_width="wrap_content" android:layout_height="48dp"
-            android:layout_marginStart="8dp" android:text="Filter"/>
-    </LinearLayout>
+            android:id="@+id/clearSearchButton"
+            style="@style/Widget.Hsc.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/clear" />
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingStart="16dp" android:paddingEnd="16dp" android:gravity="center_vertical">
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:text="Search by ID, code, Bangla or English"/>
-        <TextView android:id="@+id/searchPageLabel" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text=""/>
-    </LinearLayout>
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
-    <ProgressBar android:id="@+id/searchProgress" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
-        android:layout_margin="12dp" android:visibility="gone"/>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/searchPrevButton"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/previous" />
 
-    <TextView android:id="@+id/searchError" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:padding="16dp" android:textColor="@color/error"
-        android:visibility="gone"/>
-
-    <TextView android:id="@+id/searchEmpty" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:padding="28dp" android:gravity="center"
-        android:textColor="@color/text_secondary"/>
-
-    <androidx.recyclerview.widget.RecyclerView android:id="@+id/searchResultList"
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:padding="12dp" android:clipToPadding="false"/>
-
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:gravity="center" android:padding="8dp">
-        <Button android:id="@+id/searchPrevButton" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text="Previous"/>
-        <Button android:id="@+id/searchNextButton" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Next"/>
-        <Button android:id="@+id/clearSearchButton" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Clear"/>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/searchNextButton"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/next" />
     </LinearLayout>
 </LinearLayout>

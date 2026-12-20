@@ -40,6 +40,7 @@ public final class DevicesFragment extends Fragment {
             if (s instanceof DeviceViewModel.Error e) {
                 error.setText(e.message());
                 error.setVisibility(View.VISIBLE);
+                ErrorDialog.show(this, e.message(), vm::load);
                 return;
             }
             error.setVisibility(View.GONE);
@@ -48,21 +49,12 @@ public final class DevicesFragment extends Fragment {
                         + " active device(s). You can sign out other sessions when needed.");
                 list.removeAllViews();
                 for (var d : r.devices()) {
-                    TextView card = new TextView(requireContext());
-                    String label = (d.current() ? "THIS DEVICE\n" : "")
-                            + safe(d.deviceName(), "Android device") + "\n"
-                            + d.platform() + " • App " + safe(d.appVersion(), "unknown") + "\n"
-                            + "Status: " + d.status() + "\nLast seen: " + safe(d.lastSeenAt(), "Not available");
-                    card.setText(label);
-                    card.setTextSize(14);
-                    card.setTextColor(requireContext().getColor(R.color.text_primary));
-                    card.setPadding(16, 16, 16, 16);
-                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                    );
-                    params.setMargins(0, 0, 0, 10);
-                    list.addView(card, params);
+                    View card = getLayoutInflater().inflate(R.layout.item_device, list, false);
+                    card.findViewById(R.id.deviceCurrentTag).setVisibility(d.current() ? View.VISIBLE : View.GONE);
+                    ((TextView) card.findViewById(R.id.deviceName)).setText(safe(d.deviceName(), "Android device"));
+                    ((TextView) card.findViewById(R.id.deviceMeta)).setText(d.platform() + " • App " + safe(d.appVersion(), "unknown"));
+                    ((TextView) card.findViewById(R.id.deviceStatus)).setText("Status: " + d.status() + " • Last seen: " + safe(d.lastSeenAt(), "Not available"));
+                    list.addView(card);
                 }
                 reset.setEnabled(r.devices().stream()
                         .anyMatch(d -> !d.current() && "ACTIVE".equals(d.status())));

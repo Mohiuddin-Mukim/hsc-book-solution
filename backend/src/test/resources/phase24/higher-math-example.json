@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "2.0",
+  "packageType": "HSC_CHAPTER_PACKAGE",
+  "chapterId": "REPLACE_WITH_CHAPTER_UUID",
+  "metadata": {
+    "subject": "Higher Mathematics",
+    "batch": "math-example",
+    "supportedLanguages": [
+      "BN",
+      "EN"
+    ]
+  },
+  "blocks": [
+    {
+      "externalId": "HM-CH01-EXAMPLE-01",
+      "blockType": "EXAMPLE",
+      "title": "Example 1",
+      "numberLabel": "উদাহরণ ১ / Example 1",
+      "displayOrder": 1,
+      "metadata": {
+        "titleBn": "সমাধানসহ উদাহরণ",
+        "titleEn": "Worked example"
+      },
+      "items": [
+        {
+          "externalId": "HM-CH01-Q-EX01",
+          "nodeType": "QUESTION",
+          "question": {
+            "externalId": "HM-CH01-Q-EX01",
+            "questionType": "NUMERICAL",
+            "languageCode": "BN",
+            "stem": "যদি \\(f(x)=x^2+3x+1\\) হয়, তবে \\(df/dx\\) নির্ণয় কর।",
+            "sourceLabel": "Textbook",
+            "sourceYear": 2025,
+            "sourceTag": "NCTB textbook",
+            "solution": {
+              "summary": "পদে পদে অন্তরীকরণ করি।",
+              "steps": [
+                {
+                  "title": "ধাপ ১",
+                  "body": "\\(\\frac{d}{dx}(x^2+3x+1)=2x+3\\)"
+                }
+              ]
+            },
+            "translations": [
+              {
+                "languageCode": "EN",
+                "stem": "If \\(f(x)=x^2+3x+1\\), find \\(df/dx\\).",
+                "solution": {
+                  "summary": "Differentiate term by term.",
+                  "steps": [
+                    {
+                      "title": "Step 1",
+                      "body": "\\(\\frac{d}{dx}(x^2+3x+1)=2x+3\\)"
+                    }
+                  ]
+                },
+                "metadata": {
+                  "hints": "Differentiate each term using the power rule."
+                }
+              }
+            ],
+            "metadata": {
+              "hints": "প্রথমে প্রতিটি পদের অন্তরীকরণ সূত্র প্রয়োগ কর।"
+            }
+          },
+          "numberLabel": "উদাহরণ ১"
+        }
+      ]
+    }
+  ],
+  "chapter": {
+    "titleBn": "উচ্চতর গণিত / Higher Mathematics — অধ্যায় শিরোনাম",
+    "titleEn": "উচ্চতর গণিত / Higher Mathematics — Chapter title"
+  }
+}

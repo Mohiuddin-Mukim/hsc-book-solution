@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import ChapterPackageImportPanel from "./ChapterPackageImportPanel";
 import { importApi } from "../api/imports";
 import type { ImportMode, ImportPreview } from "../api/importContracts";
 // import { authStore } from "../auth/authStore";
@@ -40,7 +41,8 @@ export default function ImportsPage(){
   const canStage=tab==="paste"?text.trim().length>0:!!file;
   const rows=preview?.rows??[];
   return <div>
-    <div className="page-head"><div><span className="eyebrow">INGESTION</span><h1>Bulk Import</h1><p>Stage AI-generated content safely before creating drafts or review tasks.</p></div></div>
+    <div className="page-head"><div><span className="eyebrow">INGESTION</span><h1>Bulk Import</h1><p>Import textbook chapter content in small, bilingual, reviewable batches.</p></div></div>
+    <ChapterPackageImportPanel />
     {error&&<div className="error-banner">{error}</div>}
     <div className="panel">
       <div className="actions">

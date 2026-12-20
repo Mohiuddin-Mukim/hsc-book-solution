@@ -23,4 +23,6 @@ public class Paper {
     public Short paperNumber;
     @Column(name = "display_order", nullable = false)
     public int displayOrder;
+    @Column(name = "cover_media_asset_id")
+    public java.util.UUID coverMediaAssetId;
 }

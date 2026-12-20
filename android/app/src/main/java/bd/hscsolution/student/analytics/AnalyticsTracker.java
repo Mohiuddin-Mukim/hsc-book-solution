@@ -7,6 +7,10 @@ import java.util.*;
 import java.util.concurrent.Executors;
 import bd.hscsolution.student.AppDatabase;
 
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+
 public final class AnalyticsTracker {
     private static volatile AnalyticsTracker INSTANCE;
     private final Context context;
@@ -30,13 +34,38 @@ public final class AnalyticsTracker {
         executor.execute(() -> {
             try {
                 AnalyticsEventEntity e = new AnalyticsEventEntity();
+                e.ownerUserId = new bd.hscsolution.student.auth.AuthManager(context).currentUserId();
+                if (e.ownerUserId == null || e.ownerUserId.isBlank()) return;
                 e.id = UUID.randomUUID().toString();
                 e.eventName = eventName;
                 e.eventTime = OffsetDateTime.now().toString();
-                e.propertiesJson = gson.toJson(properties == null ? Map.of() : properties);
+                Map<String,Object> payload = new HashMap<>(properties == null ? Map.of() : properties);
+                payload.putIfAbsent("captureMode", isOnline() ? "ONLINE" : "OFFLINE");
+                payload.putIfAbsent("clientPlatform", "ANDROID");
+                payload.putIfAbsent("appVersion", bd.hscsolution.student.BuildConfig.VERSION_NAME);
+                e.propertiesJson = gson.toJson(payload);
                 e.createdAtEpochMs = System.currentTimeMillis();
                 db.analyticsEventDao().insert(e);
+                bd.hscsolution.student.offline.WorkScheduler.scheduleAnalyticsUploadNow(context);
             } catch (Exception ignored) { }
         });
+    }
+
+    private boolean isOnline() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+
+            Network activeNetwork = cm.getActiveNetwork();
+            if (activeNetwork == null) return false;
+
+            NetworkCapabilities caps = cm.getNetworkCapabilities(activeNetwork);
+            if (caps == null) return false;
+
+            return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 }

@@ -1,0 +1,1 @@
+import {Suspense} from 'react';import {CheckoutPage} from '@/components/student-pages';export default function Page(){return <Suspense fallback={<div className="container page-pad">Loading…</div>}><CheckoutPage/></Suspense>}

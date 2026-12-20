@@ -1,0 +1,1 @@
+'use client';import {useEffect} from 'react';import {useAppStore} from '@/store/app-store';export function LanguageSync(){const language=useAppStore(s=>s.language);useEffect(()=>{document.documentElement.lang=language;localStorage.setItem('hsc_language',language);},[language]);return null;}

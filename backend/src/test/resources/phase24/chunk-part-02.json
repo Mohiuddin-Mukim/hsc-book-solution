@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "2.0",
+  "packageType": "HSC_CHAPTER_PACKAGE",
+  "chapterId": "REPLACE_WITH_CHAPTER_UUID",
+  "metadata": {
+    "subject": "Higher Mathematics",
+    "batch": "math-exercise-part-02",
+    "supportedLanguages": [
+      "BN",
+      "EN"
+    ]
+  },
+  "blocks": [
+    {
+      "externalId": "HM-CH01-EXERCISES",
+      "blockType": "EXERCISE",
+      "title": "Exercise 1",
+      "numberLabel": "অনুশীলনী ১ / Exercise 1",
+      "displayOrder": 2,
+      "metadata": {
+        "titleBn": "অনুশীলনী ১",
+        "titleEn": "Exercise 1"
+      },
+      "items": [
+        {
+          "externalId": "HM-CH01-EX-1.2-GROUP",
+          "nodeType": "GROUP",
+          "title": "Exercise 1.2",
+          "numberLabel": "1.2",
+          "displayOrder": 2,
+          "metadata": {
+            "titleBn": "অনুশীলনী ১.২",
+            "titleEn": "Exercise 1.2"
+          },
+          "children": [
+            {
+              "externalId": "HM-CH01-EX-1.2-Q1",
+              "nodeType": "QUESTION",
+              "question": {
+                "externalId": "HM-CH01-EX-1.2-Q1",
+                "questionType": "NUMERICAL",
+                "languageCode": "BN",
+                "stem": "\\(y=\\sin x\\) হলে অন্তরক নির্ণয় কর।",
+                "solution": {
+                  "summary": "ত্রিকোণমিতিক অন্তরক সূত্র।",
+                  "steps": [
+                    {
+                      "title": "ধাপ ১",
+                      "body": "\\(\\frac{dy}{dx}=\\cos x\\)"
+                    }
+                  ]
+                },
+                "translations": [
+                  {
+                    "languageCode": "EN",
+                    "stem": "Differentiate \\(y=\\sin x\\).",
+                    "solution": {
+                      "summary": "Use the trigonometric derivative rule.",
+                      "steps": [
+                        {
+                          "title": "Step 1",
+                          "body": "\\(\\frac{dy}{dx}=\\cos x\\)"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "numberLabel": "১"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "chapter": {
+    "titleBn": "উচ্চতর গণিত / Higher Mathematics — অধ্যায় শিরোনাম",
+    "titleEn": "উচ্চতর গণিত / Higher Mathematics — Chapter title"
+  }
+}

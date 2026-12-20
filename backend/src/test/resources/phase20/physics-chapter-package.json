@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "2.0",
+  "packageType": "HSC_CHAPTER_PACKAGE",
+  "chapter": {"code": "PHY-01", "title": "ভৌতজগৎ ও পরিমাপ"},
+  "blocks": [
+    {"externalId": "phy-b01", "blockType": "WORKED_EXAMPLE", "title": "সমাধানসহ উদাহরণ", "numberLabel": "উদাহরণ ১.১", "items": [
+      {"externalId": "phy-q01-node", "nodeType": "QUESTION", "numberLabel": "Problem 1.1", "question": {"externalId": "phy-q01", "questionType": "NUMERICAL", "subtype": "MATHEMATICAL", "languageCode": "bn", "marks": 3, "stem": "একটি বস্তু ৫ সেকেন্ডে ২০ মিটার অতিক্রম করলে গড় দ্রুতি নির্ণয় কর।", "solution": {"summary": "দ্রুতি = দূরত্ব / সময়", "steps": [{"title": "সূত্র", "body": "v = s/t"}, {"title": "মান বসিয়ে", "body": "v = 20/5 = 4 m/s"}], "finalAnswer": "৪ m/s"}}}
+    ]}
+  ]
+}

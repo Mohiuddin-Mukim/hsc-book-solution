@@ -1,5 +1,8 @@
 name: phase1-ci
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main, master]
@@ -45,6 +48,9 @@ jobs:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hsc_solution
           SPRING_DATASOURCE_USERNAME: hsc
           SPRING_DATASOURCE_PASSWORD: hsc_local_password
+          JWT_SECRET: ci-only-jwt-signing-secret-32-characters-minimum
+          BOOTSTRAP_ADMIN_EMAIL: ""
+          BOOTSTRAP_ADMIN_PASSWORD: ""
         run: mvn --batch-mode clean verify
 
   admin:
@@ -109,3 +115,25 @@ jobs:
           gradle testDebugUnitTest
           gradle lintDebug
           gradle assembleDebug
+
+  student-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+          cache: npm
+          cache-dependency-path: student-web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: student-web
+        run: npm ci
+
+      - name: Check student web
+        working-directory: student-web
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run build

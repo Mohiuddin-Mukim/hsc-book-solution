@@ -41,8 +41,7 @@ public final class DeviceViewModel extends ViewModel {
     }
 
     private String message(Exception e) {
-        if (e instanceof bd.hscsolution.student.network.ApiException ae) return ae.error().message();
-        return e.getMessage() == null ? "Could not load device information." : e.getMessage();
+        return bd.hscsolution.student.network.UserFacingError.message(e);
     }
 
     @Override protected void onCleared() { executor.shutdownNow(); }

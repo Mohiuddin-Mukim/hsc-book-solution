@@ -217,6 +217,9 @@ public class BulkImportService {
             q.createdBy = actor;
             q = questions.saveAndFlush(q);
         }
+        if (row.containsKey("sourceLabel")) q.sourceLabel = blankToNull(str(row.get("sourceLabel")));
+        if (row.containsKey("sourceYear")) q.sourceYear = shortYear(row.get("sourceYear"));
+        q = questions.saveAndFlush(q);
         QuestionVersion v = new QuestionVersion();
         v.question = q;
         v.versionNo = qVersions.countByQuestionIdAndLanguageCode(q.getId(), required(row, "languageCode")) + 1;
@@ -399,6 +402,8 @@ public class BulkImportService {
             required(row, "stem");
             enumValue(QuestionType.class, required(row, "questionType"));
             optionalEnum(Difficulty.class, str(row.get("difficulty")));
+            if (row.containsKey("sourceYear")) shortYear(row.get("sourceYear"));
+            if (str(row.get("sourceLabel")) != null && str(row.get("sourceLabel")).length() > 120) throw rowError("sourceLabel", "SOURCE_TOO_LONG", "sourceLabel cannot exceed 120 characters");
             resolveChapter(row);
             if (unbalancedLatex(String.valueOf(row.get("stem"))))
                 warning(rowId, "stem", "LATEX_WARNING", "Possible unbalanced LaTeX delimiters; import is still allowed");
@@ -702,6 +707,12 @@ public class BulkImportService {
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid import mode");
         }
+    }
+
+    private Short shortYear(Object value) {
+        if (value == null || String.valueOf(value).isBlank()) return null;
+        try { int year = Integer.parseInt(String.valueOf(value)); if (year < 1950 || year > 2150) throw new NumberFormatException(); return (short) year; }
+        catch (NumberFormatException e) { throw rowError("sourceYear", "INVALID_SOURCE_YEAR", "sourceYear must be a year between 1950 and 2150"); }
     }
 
     private record ImportJobOld(UUID id, String sourceHash) {

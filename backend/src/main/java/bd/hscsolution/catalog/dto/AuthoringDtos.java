@@ -21,7 +21,13 @@ public final class AuthoringDtos {
             @NotBlank String languageCode,
             String summary,
             @NotNull Long expectedLockVersion,
-            @Valid List<bd.hscsolution.catalog.dto.AcademicDtos.SolutionStepRequest> steps) {}
+            @Valid List<bd.hscsolution.catalog.dto.AcademicDtos.SolutionStepRequest> steps,
+            String finalAnswer) {
+        public SolutionEditRequest(String languageCode, String summary, Long expectedLockVersion,
+                                   List<bd.hscsolution.catalog.dto.AcademicDtos.SolutionStepRequest> steps) {
+            this(languageCode, summary, expectedLockVersion, steps, null);
+        }
+    }
 
     public record CommentRequest(@NotBlank @Size(max=5000) String body, UUID versionId) {}
 

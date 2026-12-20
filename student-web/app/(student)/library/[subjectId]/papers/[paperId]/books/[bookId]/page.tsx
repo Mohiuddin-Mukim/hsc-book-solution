@@ -1,0 +1,1 @@
+import {BookDetailPage} from '@/components/student-pages';export default async function Page({params}:{params:Promise<{subjectId:string;paperId:string;bookId:string}>}){const p=await params;return <BookDetailPage {...p}/>}

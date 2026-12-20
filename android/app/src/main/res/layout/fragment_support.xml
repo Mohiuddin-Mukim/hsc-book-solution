@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:fillViewport="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+        <TextView
+            style="@style/Hsc.Text.Headline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Help &amp; Support" />
+        <TextView
+            style="@style/Hsc.Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Choose an official channel to ask a question, report a problem, or get help with your account and access." />
+        <TextView
+            android:id="@+id/supportNotConfigured"
+            style="@style/Hsc.Text.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Support channels will appear here once configured."
+            android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/supportEmail"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Email support" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/supportWhatsapp"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="WhatsApp community" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/supportFacebook"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Facebook page" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/supportWebsite"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Official website" />
+        <TextView
+            style="@style/Hsc.Text.Headline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="Policies &amp; legal" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/privacyPolicy"
+            style="@style/Widget.Hsc.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Privacy policy" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/termsOfService"
+            style="@style/Widget.Hsc.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Terms of service" />
+    </LinearLayout>
+</ScrollView>

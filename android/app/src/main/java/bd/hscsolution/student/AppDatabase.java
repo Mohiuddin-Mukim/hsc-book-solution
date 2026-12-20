@@ -10,18 +10,22 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import bd.hscsolution.student.offline.*;
 import bd.hscsolution.student.analytics.AnalyticsEventEntity;
 import bd.hscsolution.student.analytics.AnalyticsEventDao;
+import bd.hscsolution.student.cache.CatalogCacheEntity;
+import bd.hscsolution.student.cache.CatalogCacheDao;
 
 @Database(entities = {
         OfflineManifestEntity.class,
         OfflineResourceEntity.class,
         OfflineContentEntity.class,
-        AnalyticsEventEntity.class
-}, version = 6, exportSchema = false)
+        AnalyticsEventEntity.class,
+        CatalogCacheEntity.class
+}, version = 10, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract OfflineManifestDao offlineManifestDao();
     public abstract OfflineResourceDao offlineResourceDao();
     public abstract OfflineContentDao offlineContentDao();
     public abstract AnalyticsEventDao analyticsEventDao();
+    public abstract CatalogCacheDao catalogCacheDao();
 
     private static volatile AppDatabase INSTANCE;
 
@@ -29,11 +33,39 @@ public abstract class AppDatabase extends RoomDatabase {
         if (INSTANCE == null) synchronized (AppDatabase.class) {
             if (INSTANCE == null) INSTANCE = Room.databaseBuilder(
                             context.getApplicationContext(), AppDatabase.class, "hsc_academic.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                     .build();
         }
         return INSTANCE;
     }
+
+    static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS catalog_cache (cacheKey TEXT NOT NULL PRIMARY KEY, json TEXT NOT NULL, fetchedAtEpochMs INTEGER NOT NULL, serverVersion TEXT)");
+            db.execSQL("ALTER TABLE analytics_event_queue ADD COLUMN ownerUserId TEXT");
+        }
+    };
+
+    static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            // Existing offline packages are conservatively treated as paid until refreshed.
+            db.execSQL("ALTER TABLE offline_manifest ADD COLUMN entitlementRequired INTEGER NOT NULL DEFAULT 1");
+        }
+    };
+
+    static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE offline_manifest ADD COLUMN ownerUserId TEXT");
+        }
+    };
+
+    static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            // Previously cached manifests were not tied to a specific student's entitlement.
+            // Require a one-time online refresh before allowing those packages to open.
+            db.execSQL("ALTER TABLE offline_manifest ADD COLUMN userScoped INTEGER NOT NULL DEFAULT 0");
+        }
+    };
 
     static final Migration MIGRATION_5_6 = new Migration(5, 6) {
         @Override public void migrate(@NonNull SupportSQLiteDatabase db) {

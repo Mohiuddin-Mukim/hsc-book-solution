@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { authStore } from "../auth/authStore";
+import AnalyticsOverview from "../components/AnalyticsOverview";
 export default function DashboardPage() {
   return (
     <div>
@@ -13,6 +15,7 @@ export default function DashboardPage() {
         </Link>
       </div>
       <div className="cards">
+        {authStore.has("ANALYTICS_READ") && <AnalyticsOverview />}
         <div className="stat-card">
           <span className="icon">Q</span>
           <strong>Question authoring</strong>
@@ -31,14 +34,12 @@ export default function DashboardPage() {
           <p>Attach multiple figures to questions and exact solution steps.</p>
           <Link to="/media">Manage media →</Link>
         </div>
-        <div className="stat-card">
+        {authStore.has("AUDIT_READ") && <Link className="stat-card" to="/audit" aria-label="Open audit log">
           <span className="icon">A</span>
-          <strong>Audit-ready</strong>
-          <p>
-            Workflow transitions and editorial comments are recorded
-            server-side.
-          </p>
-        </div>
+          <strong>Audit Ready</strong>
+          <p>View who changed what, when, and which records were affected.</p>
+          <span>Open audit log →</span>
+        </Link>}
       </div>
     </div>
   );

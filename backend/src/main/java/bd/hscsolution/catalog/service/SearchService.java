@@ -60,7 +60,8 @@ public class SearchService {
                 r.getDifficulty() == null ? null :
                         bd.hscsolution.catalog.entity.AcademicEnums.Difficulty.valueOf(r.getDifficulty()),
                 r.getMarks(), r.getVersionId(),
-                r.getRelevanceScore() == null ? 0d : r.getRelevanceScore());
+                r.getRelevanceScore() == null ? 0d : r.getRelevanceScore(),
+                r.getNumberLabel(), r.getStemPreview());
     }
 
     private String normalizeQuery(String query) {

@@ -21,4 +21,6 @@ public class Topic {
     public String title;
     @Column(name = "display_order", nullable = false)
     public int displayOrder;
+    @Column(name = "is_active", nullable = false)
+    public boolean active = true;
 }

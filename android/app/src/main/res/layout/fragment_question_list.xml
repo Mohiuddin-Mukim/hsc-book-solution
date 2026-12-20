@@ -1,200 +1,296 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Study-guide style question list: title, collapsible filters, editorial rows, pager. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/surface">
+    android:background="@color/surface"
+    android:orientation="vertical">
 
-    <!-- Page Title -->
-
-    <TextView
-        android:id="@+id/pageTitle"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingTop="24dp"
-        android:paddingBottom="12dp"
-        android:textSize="26sp"
-        android:textStyle="bold"
-        android:textColor="@color/text_primary"/>
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
 
-    <!-- Filters -->
-
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="12dp"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="1dp"
-        app:strokeColor="@color/surface"
-        app:strokeWidth="1dp">
-
-        <HorizontalScrollView
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:scrollbars="none"
-            android:fillViewport="false">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <LinearLayout
+            <TextView
+                style="@style/Hsc.Text.Eyebrow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="12dp">
+                android:text="@string/questions_eyebrow" />
+
+            <TextView
+                android:id="@+id/pageTitle"
+                style="@style/Hsc.Text.Headline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="17sp"
+                android:maxLines="3"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/modeToggle"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="Practice mode"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/filterToggle"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/filters"
+            android:visibility="gone"
+            app:icon="@drawable/ic_tune" />
+
+        <ImageButton
+            android:id="@+id/contentSearchToggle"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/search"
+            android:padding="10dp"
+            android:src="@drawable/ic_search"
+            app:tint="@color/text_primary"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/contentSearchLayout"
+        style="@style/Widget.Hsc.TextInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone"
+        app:startIconDrawable="@drawable/ic_search">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/contentSearchInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Search block, question number or words"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/backToBlocks"
+        style="@style/Widget.Hsc.Button.Outlined"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginBottom="6dp"
+        android:text="← All content blocks"
+        android:visibility="gone" />
+
+    <!-- Filters (collapsed by default; hidden entirely for offline packages) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/filterCard"
+        style="@style/Widget.Hsc.Card.Flat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/filterBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
                 <Spinner
                     android:id="@+id/typeSpinner"
-                    android:layout_width="150dp"
+                    android:layout_width="0dp"
                     android:layout_height="48dp"
-                    android:backgroundTint="@color/primary"/>
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_spinner"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="36dp" />
 
                 <Spinner
                     android:id="@+id/difficultySpinner"
-                    android:layout_width="160dp"
+                    android:layout_width="0dp"
                     android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:backgroundTint="@color/primary"/>
-
-                <EditText
-                    android:id="@+id/minMarksInput"
-                    android:layout_width="90dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:hint="Min"
-                    android:inputType="numberDecimal"
-                    android:singleLine="true"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_primary"
-                    android:backgroundTint="@color/primary"/>
-
-                <EditText
-                    android:id="@+id/maxMarksInput"
-                    android:layout_width="90dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:hint="Max"
-                    android:inputType="numberDecimal"
-                    android:singleLine="true"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_primary"
-                    android:backgroundTint="@color/primary"/>
-
-                <Button
-                    android:id="@+id/applyFilterButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="10dp"
-                    android:text="Apply"/>
-
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_spinner"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="36dp" />
             </LinearLayout>
 
-        </HorizontalScrollView>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:hint="@string/min_marks">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/minMarksInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal"
+                        android:singleLine="true" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:hint="@string/max_marks">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/maxMarksInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="numberDecimal"
+                        android:singleLine="true" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/applyFilterButton"
+                    style="@style/Widget.Hsc.Button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:minHeight="56dp"
+                    android:text="@string/apply" />
+            </LinearLayout>
+        </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
-
-    <!-- Loading -->
 
     <ProgressBar
         android:id="@+id/catalogProgress"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_margin="12dp"
-        android:visibility="gone"/>
-
-    <!-- Error -->
+        android:layout_gravity="center_horizontal"
+        android:layout_margin="16dp"
+        android:indeterminateTint="@color/primary"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/catalogError"
+        style="@style/Hsc.Text.Body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="20dp"
-        android:textSize="14sp"
-        android:textColor="@color/error"
-        android:visibility="gone"/>
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_error_soft"
+        android:padding="14dp"
+        android:textColor="@color/on_error_container"
+        android:visibility="gone" />
 
-    <!-- Empty State -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/retryButton"
+        style="@style/Widget.Hsc.Button.Outlined"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_margin="12dp"
+        android:text="@string/retry"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/emptyState"
+        style="@style/Hsc.Text.Secondary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="24dp"
-        android:text="@string/empty_questions"
+        android:drawablePadding="12dp"
         android:gravity="center"
-        android:textSize="14sp"
-        android:textColor="@color/text_secondary"
-        android:visibility="gone"/>
-
-    <!-- Question List -->
+        android:padding="32dp"
+        android:text="@string/empty_questions"
+        android:visibility="gone"
+        app:drawableTint="@color/text_tertiary"
+        app:drawableTopCompat="@drawable/ic_menu_book" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/questionList"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
         android:clipToPadding="false"
-        android:paddingBottom="8dp"/>
+        android:paddingStart="20dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="12dp" />
 
-    <!-- Pagination -->
-
-    <com.google.android.material.card.MaterialCardView
+    <!-- Pager -->
+    <LinearLayout
+        android:id="@+id/questionPager"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="0dp"
-        app:cardElevation="3dp">
+        android:background="@color/surface_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/prevButton"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/previous" />
+
+        <TextView
+            android:id="@+id/pageLabel"
+            style="@style/Hsc.Text.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:text="@string/page_one"
+            android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/prevButton"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="Previous"/>
-
-            <TextView
-                android:id="@+id/pageLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:text="Page 1"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:textColor="@color/primary"/>
-
-            <Button
-                android:id="@+id/nextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="Next"/>
-
-        </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <Button
-        android:id="@+id/retryButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_margin="8dp"
-        android:text="@string/retry"
-        android:visibility="gone"/>
-
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/nextButton"
+            style="@style/Widget.Hsc.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/next" />
+    </LinearLayout>
 </LinearLayout>

@@ -65,10 +65,10 @@ public class BootstrapAdminRunner implements CommandLineRunner {
 
             UUID userId;
             if (existingUserId != null) {
-                userId = existingUserId;
-                db.update("update app_user set password_hash=?, display_name=?, status='ACTIVE', email_verified=true where id=?",
-                        encoder.encode(password), name, userId);
-                log.info("Existing bootstrap email found; activated/reset password for {}", normalizedEmail);
+                // Never overwrite an existing account's password or elevate it implicitly at startup.
+                log.error("Bootstrap admin email already belongs to an existing account. "
+                        + "Provision SUPER_ADMIN explicitly through the secured admin workflow.");
+                return;
             } else {
                 userId = UUID.randomUUID();
                 db.update(

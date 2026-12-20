@@ -7,6 +7,8 @@ import java.time.Instant;
 import java.util.Map;
 
 import org.springframework.http.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private final SystemControlService systemControl;
     public GlobalExceptionHandler(SystemControlService systemControl){ this.systemControl=systemControl; }
     @ExceptionHandler(ResponseStatusException.class)
@@ -41,7 +44,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> other(Exception e, HttpServletRequest r) {
-        e.printStackTrace(); // <--- এই লাইনটি এখানে যোগ করুন
+        log.error("Unhandled API exception for {} {}", r.getMethod(), r.getRequestURI(), e);
         systemControl.recordError(r, e);
         return body(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error", r);
     }

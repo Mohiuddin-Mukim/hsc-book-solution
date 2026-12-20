@@ -1,0 +1,1 @@
+import {PapersPage} from '@/components/student-pages';export default async function Page({params}:{params:Promise<{subjectId:string}>}){const {subjectId}=await params;return <PapersPage subjectId={subjectId}/>}

@@ -16,7 +16,7 @@ public final class AuthManager {
         if (response.accessToken() == null || response.refreshToken() == null) {
             throw new IllegalStateException("Authentication response is incomplete.");
         }
-        AuthTokens tokens = new AuthTokens(response.accessToken(), response.refreshToken(), response.expiresAt());
+        AuthTokens tokens = new AuthTokens(response.accessToken(), response.refreshToken(), response.expiresAt(), response.userId());
         store.save(tokens);
         return tokens;
     }
@@ -27,6 +27,26 @@ public final class AuthManager {
 
     public AuthTokens current() throws Exception {
         return load();
+    }
+
+    /** Returns the authenticated user ID, including for tokens stored before userId was persisted. */
+    public String currentUserId() {
+        try {
+            AuthTokens tokens = store.load();
+            if (tokens == null) return null;
+            if (tokens.userId() != null && !tokens.userId().isBlank()) return tokens.userId();
+            String[] parts = tokens.accessToken() == null ? new String[0] : tokens.accessToken().split("\\.");
+            if (parts.length < 2) return null;
+            byte[] decoded = android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE
+                    | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING);
+            String userId = new org.json.JSONObject(new String(decoded, java.nio.charset.StandardCharsets.UTF_8))
+                    .optString("sub", null);
+            if (userId != null && !userId.isBlank()) {
+                store.save(new AuthTokens(tokens.accessToken(), tokens.refreshToken(), tokens.expiresAtEpochMs(), userId));
+                return userId;
+            }
+        } catch (Exception ignored) { }
+        return null;
     }
 
     public void clear() {

@@ -1,6 +1,7 @@
 package bd.hscsolution.student.offline;
 
 import androidx.room.Entity;
+import androidx.room.ColumnInfo;
 import androidx.room.PrimaryKey;
 import androidx.room.Index;
 
@@ -18,7 +19,14 @@ public final class OfflineManifestEntity {
     public long downloadedBytes;
     public long updatedAtEpochMs;
     public String accessUntil;
+    /** True only when the manifest was refreshed from the user-scoped entitlement API. */
+    @ColumnInfo(defaultValue = "0") public boolean userScoped;
+    public String ownerUserId;
+    @ColumnInfo(defaultValue = "1") public boolean entitlementRequired = true;
     public boolean complete;
+
+    // Room uses this constructor and populates the public persisted fields directly.
+    public OfflineManifestEntity() {}
 
     public OfflineManifestEntity(String manifestId, String scopeType, String scopeId, String languageCode,
                                  long versionNo, String checksumSha256, long totalBytes,

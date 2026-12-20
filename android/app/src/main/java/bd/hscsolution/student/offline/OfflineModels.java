@@ -9,7 +9,7 @@ public final class OfflineModels {
             String manifestId, long versionNo, String scopeType, String scopeId,
             String languageCode, String checksumSha256, long totalBytes,
             String generatedAt, String accessUntil, List<Item> items, MathAssets mathAssets,
-            String scopeTitle) {}
+            String scopeTitle, String ownerUserId, boolean entitlementRequired) {}
 
     public record Item(
             String resourceType, String resourceId, String resourceVersion,

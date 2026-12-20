@@ -49,8 +49,7 @@ public final class PasswordResetViewModel extends ViewModel {
         });
     }
     private String message(Exception e) {
-        if (e instanceof ApiException a) return a.error().message();
-        return e.getMessage() == null ? "Something went wrong. Please try again." : e.getMessage();
+        return bd.hscsolution.student.network.UserFacingError.message(e);
     }
     @Override protected void onCleared() { executor.shutdownNow(); }
 }

@@ -27,7 +27,7 @@ public class PasswordResetController {
     }
 
     private String clientIp(HttpServletRequest r) {
-        String x = r.getHeader("X-Forwarded-For");
-        return x == null || x.isBlank() ? r.getRemoteAddr() : x.split(",")[0].trim();
+        // Forwarded headers are accepted only from the configured trusted proxy chain.
+        return r.getRemoteAddr();
     }
 }

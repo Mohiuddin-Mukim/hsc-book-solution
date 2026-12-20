@@ -79,6 +79,7 @@ public final class LoginFragment extends Fragment {
                                 if (!isAdded()) return;
                                 setLoading(false);
                                 error.setText(message);
+                                ErrorDialog.show(LoginFragment.this, message);
                             });
                         }
                     }
@@ -91,6 +92,12 @@ public final class LoginFragment extends Fragment {
             String passwordText = password.getText().toString();
             if (emailText.isEmpty() || passwordText.isEmpty()) {
                 error.setText("Email and password are required.");
+                ErrorDialog.show(this, "Enter both your email address and password.");
+                return;
+            }
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(emailText).matches()) {
+                error.setText("Enter a valid email address.");
+                ErrorDialog.show(this, "Enter a valid email address.");
                 return;
             }
             vm.login(emailText, passwordText);
@@ -105,6 +112,7 @@ public final class LoginFragment extends Fragment {
             } else if (s instanceof AuthState.Error e) {
                 setLoading(false);
                 error.setText(e.message());
+                ErrorDialog.show(this, e.message());
             } else {
                 setLoading(false);
             }

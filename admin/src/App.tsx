@@ -19,6 +19,11 @@ import DevicesSupportPage from "./pages/DevicesSupportPage";
 import DevicePolicyPage from "./pages/DevicePolicyPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import SystemSettingsPage from "./pages/SystemSettingsPage";
+import CatalogManagementPage from "./pages/CatalogManagementPage";
+import ChapterContentBuilderPage from "./pages/ChapterContentBuilderPage";
+import AuditLogPage from "./pages/AuditLogPage";
+import UserManagementPage from "./pages/UserManagementPage";
+import CatalogDataTransferPage from "./pages/CatalogDataTransferPage";
 
 export default function App() {
   return (
@@ -31,6 +36,8 @@ export default function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route element={<PermissionRoute permission="CONTENT_READ" />}>
               <Route path="/content" element={<ContentLibraryPage />} />
+              <Route path="/catalog-management" element={<CatalogManagementPage />} />
+              <Route path="/chapters/:chapterId/builder" element={<ChapterContentBuilderPage />} />
             </Route>
             <Route element={<PermissionRoute permission="CONTENT_READ" />}>
               <Route path="/catalog" element={<CatalogPage />} />
@@ -49,6 +56,9 @@ export default function App() {
             </Route>
             <Route element={<PermissionRoute permission="CONTENT_CREATE" />}>
               <Route path="/imports" element={<ImportsPage />} />
+            </Route>
+            <Route element={<PermissionRoute permission="CONTENT_READ" />}>
+              <Route path="/data-transfer" element={<CatalogDataTransferPage />} />
             </Route>
             <Route element={<PermissionRoute permission="USER_READ" />}>
               <Route element={<PermissionRoute permission="DEVICE_RESET" />}>
@@ -92,6 +102,8 @@ export default function App() {
               <Route path="/analytics" element={<AnalyticsPage />} />
             </Route>
             <Route element={<PermissionRoute permission="ROLE_MANAGE" />}><Route path="/settings" element={<SystemSettingsPage />} /></Route>
+            <Route element={<PermissionRoute permission="ROLE_MANAGE" />}><Route path="/staff" element={<UserManagementPage />} /></Route>
+            <Route element={<PermissionRoute permission="AUDIT_READ" />}><Route path="/audit" element={<AuditLogPage />} /></Route>
           </Route>
         </Route>
       </Routes>

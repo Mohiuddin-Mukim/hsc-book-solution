@@ -16,19 +16,40 @@ public final class CatalogModels {
             String subjectId, String subjectCode, String subjectName,
             String paperId, String paperCode, String paperName,
             String languageCode, String questionType, String difficulty,
-            BigDecimal marks, String versionId, double relevanceScore) {}
+            BigDecimal marks, String versionId, double relevanceScore,
+            String numberLabel, String stemPreview) {}
 
     public record SubjectItem(String id, String code, String name, int displayOrder) {}
     public record PaperItem(String id, String subjectId, String subjectCode, String code, String name,
                             Integer paperNumber, int displayOrder) {}
-    public record BookItem(String id, String subjectId, String title, String publisher, String isbn) {}
+    public record BookItem(String id, String subjectId, String paperId, String title, String publisher, String isbn,
+                           String coverMediaAssetId, String titleEn, String titleBn) {
+        public String displayTitle(boolean english) {
+            String selected = english ? titleEn : titleBn;
+            return selected == null ? "" : selected;
+        }
+    }
     public record EditionItem(String id, String bookId, String editionLabel, Integer publicationYear) {}
     public record ChapterItem(String id, String paperId, String paperCode, String code, String title,
-                              int displayOrder) {}
+                              int displayOrder, String titleEn, String titleBn) {
+        public String displayTitle(boolean english) {
+            String selected = english ? titleEn : titleBn;
+            return selected == null ? "" : selected;
+        }
+    }
     public record TopicItem(String id, String chapterId, String code, String title, int displayOrder) {}
     public record PublishedQuestionItem(String id, String chapterId, String chapterCode,
                                         String questionType, String difficulty,
-                                        BigDecimal marks, String publishedVersionId) {}
+                                        BigDecimal marks, String publishedVersionId,
+                                        String sourceLabel, Short sourceYear,
+                                        String stemPreview, String numberLabel) {
+        public PublishedQuestionItem(String id, String chapterId, String chapterCode,
+                                     String questionType, String difficulty, BigDecimal marks,
+                                     String publishedVersionId, String sourceLabel, Short sourceYear) {
+            this(id, chapterId, chapterCode, questionType, difficulty, marks,
+                    publishedVersionId, sourceLabel, sourceYear, null, null);
+        }
+    }
 
     public record QuestionDetail(
             String id, String chapterId, String chapterCode, String topicHint,

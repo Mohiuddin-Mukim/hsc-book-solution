@@ -36,8 +36,14 @@ public class BookmarkService {
     }
 
     public BookmarkDtos.BookmarkResponse add(UUID userId, UUID questionId) {
+        return add(userId, questionId, null);
+    }
+
+    public BookmarkDtos.BookmarkResponse add(UUID userId, UUID questionId, String note) {
         ensurePublished(questionId);
         bookmarks.add(userId, questionId);
+        db.update("update bookmark set note=?,updated_at=now() where user_id=? and question_id=?",
+                note == null || note.isBlank() ? null : note.trim(), userId, questionId);
         return get(userId, questionId);
     }
 
@@ -67,11 +73,20 @@ public class BookmarkService {
                     q.question_type,
                     q.difficulty,
                     b.note,
+                    coalesce(q.source_label, (select string_agg(distinct eb.name, ', ' order by eb.name) from question_board_year qby join exam_board eb on eb.id=qby.board_id where qby.question_id=q.id)),
+                    coalesce(q.source_year, (select max(qby.exam_year)::smallint from question_board_year qby where qby.question_id=q.id)),
                     b.created_at,
                     b.updated_at
                 from bookmark b
                 join question q on q.id = b.question_id
-                left join question_version qv on qv.id = q.published_version_id
+                left join question_version qv on qv.id = coalesce(
+                    (select qls.published_version_id from question_language_state qls
+                     where qls.question_id=q.id and qls.language_code='bn' and qls.published_version_id is not null),
+                    q.published_version_id,
+                    (select qls.published_version_id from question_language_state qls
+                     where qls.question_id=q.id and qls.published_version_id is not null
+                     order by case when qls.language_code='en' then 0 else 1 end, qls.language_code limit 1)
+                )
                 left join chapter c on c.id = q.chapter_id
                 left join paper pa on pa.id = c.paper_id
                 left join subject s on s.id = pa.subject_id
@@ -93,23 +108,30 @@ public class BookmarkService {
 
         return db.query(
                 sql,
-                (rs, i) -> new BookmarkDtos.BookmarkItem(
-                        rs.getObject(1, UUID.class),
-                        rs.getObject(2, UUID.class),
-                        rs.getString(3),
-                        rs.getString(4),
-                        rs.getString(5),
-                        rs.getString(6),
-                        rs.getString(7),
-                        rs.getString(8),
-                        rs.getObject(9, Timestamp.class).toInstant(),
-                        rs.getObject(10, Timestamp.class).toInstant()
-                ),
+                (rs, i) -> {
+                    Number sourceYear = (Number) rs.getObject(10);
+                    return new BookmarkDtos.BookmarkItem(
+                            rs.getObject(1, UUID.class),
+                            rs.getObject(2, UUID.class),
+                            rs.getString(3),
+                            rs.getString(4),
+                            rs.getString(5),
+                            rs.getString(6),
+                            rs.getString(7),
+                            rs.getString(8),
+                            rs.getString(9),
+                            sourceYear != null ? sourceYear.shortValue() : null,
+                            rs.getObject(11, Timestamp.class).toInstant(),
+                            rs.getObject(12, Timestamp.class).toInstant()
+                    );
+                },
                 userId,
                 term, term,
                 normalizedType, normalizedType,
                 normalizedTag, normalizedTag, tagPattern
         );
+
+
     }
 
     public BookmarkDtos.BookmarkItem updateNote(UUID userId, UUID bookmarkId, String note) {

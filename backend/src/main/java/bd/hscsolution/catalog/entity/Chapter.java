@@ -19,6 +19,14 @@ public class Chapter {
     public String code;
     @Column(nullable = false, length = 200)
     public String title;
+    @Column(name = "title_en", length = 200)
+    public String titleEn;
+    @Column(name = "title_bn", length = 200)
+    public String titleBn;
     @Column(name = "display_order", nullable = false)
     public int displayOrder;
+    @Column(name = "is_active", nullable = false)
+    public boolean active = true;
+    @Column(name = "cover_media_asset_id")
+    public java.util.UUID coverMediaAssetId;
 }

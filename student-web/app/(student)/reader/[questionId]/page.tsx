@@ -1,0 +1,1 @@
+import {ReaderPage} from '@/components/student-pages';export default async function Page({params}:{params:Promise<{questionId:string}>}){const p=await params;return <ReaderPage questionId={p.questionId}/>}

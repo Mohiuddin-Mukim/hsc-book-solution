@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "2.0",
+  "packageType": "HSC_CHAPTER_PACKAGE",
+  "chapter": {"code": "CHEM-01", "title": "গুণগত রসায়ন"},
+  "blocks": [
+    {"externalId": "chem-b01", "blockType": "STUDENTS_WORK", "title": "শিক্ষার্থীর কাজ", "numberLabel": "১.২", "items": [
+      {"externalId": "chem-q01-node", "nodeType": "QUESTION", "numberLabel": "১.", "question": {"externalId": "chem-q01", "questionType": "CQ", "subtype": "CREATIVE", "languageCode": "bn", "marks": 10, "stem": "একটি নমুনায় আয়ন শনাক্ত করার পরীক্ষাটি ব্যাখ্যা কর।", "subparts": [{"label": "ক", "body": "নমুনা পরীক্ষার উদ্দেশ্য কী?", "marks": 1}, {"label": "খ", "body": "পর্যবেক্ষণ ব্যাখ্যা কর।", "marks": 2}], "boardYears": [{"boardCode": "DHAKA", "boardName": "ঢাকা বোর্ড", "year": 2024}], "solution": {"summary": "পরীক্ষার পর্যবেক্ষণ থেকে আয়ন শনাক্ত করা হয়।", "steps": [{"title": "পর্যবেক্ষণ", "body": "প্রথমে বিক্রিয়ার দৃশ্যমান পরিবর্তন নথিভুক্ত করতে হবে।"}]}}}
+    ]}
+  ]
+}

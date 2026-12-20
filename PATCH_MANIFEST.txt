@@ -1,0 +1,28 @@
+HSC Academic Solution - Patch Manifest
+======================================
+
+Feature:
+- Student Activity Events server-side pagination (page/pageSize/total count/stable ordering).
+- Admin UI pagination and page-size controls.
+
+Security hardening:
+- Remove embedded mail/JWT/bootstrap/database defaults from active config.
+- Remove automatic bootstrap password reset/elevation of existing users.
+- Restrict forwarded-header trust to configured native proxy handling.
+- Stop trusting raw X-Forwarded-For for rate-limit identities.
+- Bound in-memory rate-limit key storage.
+- Reduce JWT parser and exception stacktrace leakage.
+- Secure local Compose port bindings and require explicit database/MinIO passwords.
+
+CI:
+- Add Student Web checks to phase1-ci.
+- Add CodeQL workflow.
+- Add admin API pagination tests and backend pagination service tests.
+
+Apply:
+- Extract at repository root, preserving paths.
+- Review PATCH_README_BN_EN.md before deployment.
+- Rotate the previously exposed mail app password and purge it from Git history if committed.
+- Configure JWT_SECRET, DB_PASSWORD, POSTGRES_PASSWORD, MAIL_USERNAME/MAIL_PASSWORD and trusted proxy regex as applicable.
+
+This patch contains only new/updated source, config, workflow, tests and documentation files.

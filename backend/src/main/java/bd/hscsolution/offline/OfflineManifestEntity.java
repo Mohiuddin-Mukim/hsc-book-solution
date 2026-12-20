@@ -8,10 +8,16 @@ import java.util.UUID;
 @Entity
 @Getter
 @Table(name = "offline_manifest",
-       uniqueConstraints = @UniqueConstraint(columnNames = {"scope_type", "scope_id", "version_no"}))
+       uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "scope_type", "scope_id", "language_code", "version_no"}))
 public class OfflineManifestEntity {
     @Id @GeneratedValue(strategy = GenerationType.UUID)
     public UUID id;
+
+    @Column(name="user_id")
+    public UUID userId;
+
+    @Column(name="entitlement_required", nullable=false)
+    public boolean entitlementRequired = true;
 
     @Column(name="version_no", nullable=false)
     public long versionNo;

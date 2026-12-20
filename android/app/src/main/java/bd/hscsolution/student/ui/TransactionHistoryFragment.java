@@ -48,8 +48,8 @@ public final class TransactionHistoryFragment extends Fragment {
                 list.addView(card);
             }
         });
-        vm.transactionDetailUrl().observe(getViewLifecycleOwner(), raw -> { if(raw==null||raw.isBlank()) return; try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(raw)));}catch(ActivityNotFoundException e){error.setText("No browser found to open transaction details.");error.setVisibility(View.VISIBLE);} });
-        vm.error().observe(getViewLifecycleOwner(), msg -> { if(msg!=null&&!msg.isBlank()){refresh.setRefreshing(false);progress.setVisibility(View.GONE);error.setText(msg);error.setVisibility(View.VISIBLE);} });
+        vm.transactionDetailUrl().observe(getViewLifecycleOwner(), raw -> { if(raw==null||raw.isBlank()) return; try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(raw)));}catch(ActivityNotFoundException e){error.setText("No browser app is available to open transaction details.");error.setVisibility(View.VISIBLE);ErrorDialog.show(this,"No browser app is available to open transaction details.");} });
+        vm.error().observe(getViewLifecycleOwner(), msg -> { if(msg!=null&&!msg.isBlank()){refresh.setRefreshing(false);progress.setVisibility(View.GONE);error.setText(msg);error.setVisibility(View.VISIBLE);ErrorDialog.show(this,msg,()->vm.loadTransactions());} });
         progress.setVisibility(View.VISIBLE); vm.loadTransactions();
     }
     @Override public void onResume(){super.onResume(); if(vm!=null) vm.loadTransactions();}

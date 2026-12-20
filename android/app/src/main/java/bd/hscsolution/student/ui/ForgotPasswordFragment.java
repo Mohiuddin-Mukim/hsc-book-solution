@@ -40,9 +40,9 @@ public final class ForgotPasswordFragment extends Fragment {
         primary.setOnClickListener(x->{ if(step==1) request(); else if(step==2) verify(); else reset(); });
         vm.state().observe(getViewLifecycleOwner(), this::render);
     }
-    private void request(){ String e=email.getText()==null?"":email.getText().toString().trim(); if(!e.contains("@")||e.contains("..")){message.setText("Please enter a valid email address.");return;} vm.requestOtp(e); }
-    private void verify(){ String o=otp.getText()==null?"":otp.getText().toString().trim(); if(!o.matches("[0-9]{6}")){message.setText("Enter the 6-digit verification code.");return;} vm.verifyOtp(challengeId,o); }
-    private void reset(){ String p=password.getText()==null?"":password.getText().toString(); String c=confirm.getText()==null?"":confirm.getText().toString(); if(!p.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,200}$")){message.setText("Password must be 8-200 characters and contain upper/lowercase letters and a number.");return;} if(!p.equals(c)){message.setText("Passwords do not match.");return;} vm.reset(resetToken,p); }
+    private void request(){ String e=email.getText()==null?"":email.getText().toString().trim(); if(!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()){message.setText("Please enter a valid email address.");ErrorDialog.show(this,"Enter a valid email address.");return;} vm.requestOtp(e); }
+    private void verify(){ String o=otp.getText()==null?"":otp.getText().toString().trim(); if(!o.matches("[0-9]{6}")){message.setText("Enter the 6-digit verification code.");ErrorDialog.show(this,"Enter the 6-digit verification code sent to your email.");return;} vm.verifyOtp(challengeId,o); }
+    private void reset(){ String p=password.getText()==null?"":password.getText().toString(); String c=confirm.getText()==null?"":confirm.getText().toString(); if(!p.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,200}$")){message.setText("Password must be 8-200 characters and contain upper/lowercase letters and a number.");ErrorDialog.show(this,"Password must be 8–200 characters and include uppercase and lowercase letters plus a number.");return;} if(!p.equals(c)){message.setText("Passwords do not match.");ErrorDialog.show(this,"The new password and confirmation do not match.");return;} vm.reset(resetToken,p); }
     private void render(PasswordResetViewModel.State s){
         boolean loading=s instanceof PasswordResetViewModel.State.Loading; progress.setVisibility(loading?View.VISIBLE:View.GONE); primary.setEnabled(!loading);
         if(s instanceof PasswordResetViewModel.State.OtpSent o){
@@ -51,6 +51,6 @@ public final class ForgotPasswordFragment extends Fragment {
         }
         else if(s instanceof PasswordResetViewModel.State.Verified o){step=3; resetToken=o.resetToken(); passwordLayout.setVisibility(View.VISIBLE); confirmLayout.setVisibility(View.VISIBLE); primary.setText("Reset password"); message.setText("Code verified. Choose a new password.");}
         else if(s instanceof PasswordResetViewModel.State.Completed o){message.setText(o.message()); primary.setEnabled(false); primary.setText("Password reset");}
-        else if(s instanceof PasswordResetViewModel.State.Error e){message.setText(e.message());}
+        else if(s instanceof PasswordResetViewModel.State.Error e){message.setText(e.message());ErrorDialog.show(this,e.message());}
     }
 }

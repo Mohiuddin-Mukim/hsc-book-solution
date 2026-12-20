@@ -36,6 +36,8 @@ export default function SystemSettingsPage() {
   const [A, setA] = useState<Audit[]>([]);
   const [M, setM] = useState({ enabled: false, message: "" });
   const [busy, setBusy] = useState(false);
+  const [logPage, setLogPage] = useState(1);
+  const [logSize, setLogSize] = useState(10);
 
   const load = useCallback(
     async (silent = false) => {
@@ -212,8 +214,8 @@ export default function SystemSettingsPage() {
         />
       )}
 
-      {tab === "audit" && <AuditPanel rows={A} />}
-      {tab === "errors" && <ErrorPanel rows={E} />}
+      {tab === "audit" && <AuditPanel rows={A} page={logPage} pageSize={logSize} onPage={setLogPage} onPageSize={setLogSize} />}
+      {tab === "errors" && <ErrorPanel rows={E} page={logPage} pageSize={logSize} onPage={setLogPage} onPageSize={setLogSize} />}
     </div>
   );
 }
@@ -442,44 +444,24 @@ function RatePanel({
   );
 }
 
-function AuditPanel({ rows }: { rows: Audit[] }) {
-  return (
-    <section className="panel">
-      <h2>Audit trail</h2>
-      <div className="table">
-        {rows.map((x) => (
-          <div className="tr" key={x.id}>
-            <span>{x.createdAt}</span>
-            <span>
-              <strong>{x.action}</strong>
-              <br />
-              {x.entityType} • {x.actorEmail ?? "system"}
-            </span>
-            <span>{x.afterData ?? x.beforeData ?? "—"}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+function LogPager({total,page,pageSize,onPage,onPageSize}:{total:number;page:number;pageSize:number;onPage:(n:number)=>void;onPageSize:(n:number)=>void}) {
+  const pages=Math.max(1,Math.ceil(total/pageSize));
+  return <div className="pagination-bar"><span>{total?((page-1)*pageSize+1):0}–{Math.min(page*pageSize,total)} of {total}</span><label>Rows <select value={pageSize} onChange={e=>{onPageSize(Number(e.target.value));onPage(1)}}><option value={5}>5</option><option value={10}>10</option><option value={25}>25</option><option value={50}>50</option></select></label><button className="ghost" disabled={page<=1} onClick={()=>onPage(page-1)}>Previous</button><strong>Page {page} / {pages}</strong><button className="ghost" disabled={page>=pages} onClick={()=>onPage(page+1)}>Next</button></div>;
 }
-
-function ErrorPanel({ rows }: { rows: ErrorLog[] }) {
-  return (
-    <section className="panel">
-      <h2>Recent server errors</h2>
-      <div className="table">
-        {rows.map((x) => (
-          <div className="tr" key={x.id}>
-            <span>{x.createdAt}</span>
-            <span>
-              {x.status} {x.method}
-              <br />
-              {x.path}
-            </span>
-            <span>{x.message ?? "—"}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+function AuditPanel({ rows,page,pageSize,onPage,onPageSize }: { rows: Audit[];page:number;pageSize:number;onPage:(n:number)=>void;onPageSize:(n:number)=>void }) {
+  const visible=rows.slice((page-1)*pageSize,page*pageSize);
+  return <section className="panel"><h2>Audit trail</h2><div className="table">{visible.map(x=><div className="tr" key={x.id}><span>{new Date(x.createdAt).toLocaleString()}</span><span><strong>{x.action}</strong><br/>{x.entityType} • {x.actorEmail??"system"}</span><span><details><summary>View change data</summary><pre>{x.afterData??x.beforeData??"No payload recorded"}</pre></details></span></div>)}</div>{rows.length===0&&<p className="muted">No audit events returned.</p>}<LogPager total={rows.length} page={page} pageSize={pageSize} onPage={onPage} onPageSize={onPageSize}/><p className="muted">Showing the latest records returned by the current API limit.</p></section>;
+}
+function remediation(x:ErrorLog){
+  if(x.status===401)return "Authentication expired or missing. Sign in again; if repeated, verify refresh-cookie delivery and API origin/SameSite settings.";
+  if(x.status===403)return "Permission denied. Check the admin role's required permission; do not bypass access control.";
+  if(x.status===404)return "Resource or API route was not found. Verify the record ID and deployed API version.";
+  if(x.status===409)return "State conflict. Reload the record and retry against the latest version.";
+  if(x.status===400||x.status===422)return "Request validation failed. Check required fields, UUIDs, enum values and payload format.";
+  if(x.status>=500)return "Server-side failure. Inspect backend logs using the correlation ID, verify database/dependency health, then retry after fixing the root cause.";
+  return "Review the request and backend logs using the correlation ID before retrying.";
+}
+function ErrorPanel({ rows,page,pageSize,onPage,onPageSize }: { rows: ErrorLog[];page:number;pageSize:number;onPage:(n:number)=>void;onPageSize:(n:number)=>void }) {
+  const visible=rows.slice((page-1)*pageSize,page*pageSize);
+  return <section className="panel"><h2>Recent server errors</h2><p className="muted">Suggested next steps are rule-based guidance, not automatic fixes. Apply changes only after confirming the root cause.</p><div className="table">{visible.map(x=><article className="error-log-card" key={x.id}><div className="error-log-meta"><strong>{x.status} · {x.method}</strong><time>{new Date(x.createdAt).toLocaleString()}</time></div><code>{x.path}</code><p>{x.message??"No error message recorded"}</p><details><summary>Suggested diagnosis & resolution</summary><p>{remediation(x)}</p><small>Correlation ID: {x.correlationId??"Not recorded"} · Actor: {x.actorUserId??"System/unknown"}</small></details></article>)}</div>{rows.length===0&&<p className="muted">No recent server errors.</p>}<LogPager total={rows.length} page={page} pageSize={pageSize} onPage={onPage} onPageSize={onPageSize}/></section>;
 }

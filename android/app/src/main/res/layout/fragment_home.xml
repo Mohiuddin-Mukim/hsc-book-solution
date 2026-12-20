@@ -1,237 +1,280 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Home = study dashboard: greeting, search, resume, shortcuts, subjects. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/surface">
+    android:background="@color/surface"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:overScrollMode="never">
 
-    <!-- Top Dashboard Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="20dp"
-        android:paddingEnd="20dp"
         android:paddingTop="16dp"
-        android:paddingBottom="16dp">
+        android:paddingEnd="20dp"
+        android:paddingBottom="24dp">
 
-        <!-- Utility Row: Network Status + Logout -->
+        <!-- Header: greeting + status + quick theme toggle -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="12dp">
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/networkState"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.03"
-                android:textColor="@color/secondary"
-                android:ellipsize="end"
-                android:maxLines="1"/>
+                android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/logoutButton"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:minWidth="0dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="@string/logout_button"
-                android:textAllCaps="false"
-                android:textSize="13sp"
-                android:textColor="@color/text_secondary"
-                app:cornerRadius="8dp"/>
+                <TextView
+                    android:id="@+id/homeGreeting"
+                    style="@style/Hsc.Text.Eyebrow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/greeting_morning" />
 
+                <TextView
+                    android:id="@+id/homeTitle"
+                    style="@style/Hsc.Text.Headline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/home_title" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/themeQuickToggle"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_search_pill"
+                android:contentDescription="@string/theme_toggle_desc"
+                android:src="@drawable/ic_theme"
+                app:tint="@color/text_primary" />
         </LinearLayout>
 
-        <!-- Greeting / Title -->
         <TextView
-            android:layout_width="match_parent"
+            android:id="@+id/networkState"
+            style="@style/Hsc.Tag.Secondary"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/home_title"
-            android:textSize="26sp"
-            android:textStyle="bold"
-            android:letterSpacing="-0.01"
-            android:lineSpacingExtra="2dp"
-            android:textColor="@color/text_primary"/>
+            android:layout_marginTop="10dp"
+            android:text="@string/online" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/home_subtitle"
-            android:textSize="14sp"
-            android:lineSpacingExtra="2dp"
-            android:textColor="@color/text_secondary"/>
-
-        <!-- Search Bar Action -->
-        <com.google.android.material.button.MaterialButton
+        <!-- Search entry (opens Search tab destination) -->
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/searchButton"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="16dp"
-            android:gravity="start|center_vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="Search questions"
-            android:textAllCaps="false"
-            android:textSize="14sp"
-            android:textColor="@color/text_secondary"
-            app:cornerRadius="14dp"
-            app:strokeWidth="1dp"/>
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground">
 
-        <!-- Quick Actions Row (Plans & Offline side-by-side) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/text_secondary" />
+
+                <TextView
+                    style="@style/Hsc.Text.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/home_search_hint" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Resume (hidden until the reader has saved a last-read question) -->
+        <LinearLayout
+            android:id="@+id/resumeCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_hero_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/Hsc.Text.Eyebrow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/resume_eyebrow"
+                android:textColor="@color/on_hero_muted" />
+
+            <TextView
+                android:id="@+id/resumeTitle"
+                style="@style/Hsc.Text.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textColor="@color/on_hero"
+                android:textSize="19sp" />
+
+            <TextView
+                android:id="@+id/resumeMeta"
+                style="@style/Hsc.Text.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/on_hero_muted" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/resumeButton"
+                style="@style/Widget.Hsc.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/resume_action"
+                app:backgroundTint="@color/white"
+                app:icon="@drawable/ic_play"
+                app:iconTint="@color/hero_start"
+                android:textColor="@color/hero_start"
+                android:minHeight="44dp" />
+        </LinearLayout>
+
+        <!-- Shortcuts -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal"
-            android:baselineAligned="false">
+            android:layout_marginTop="16dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/plansButton"
-                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/bookmarksShortcut"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
+                android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Plans and offers"
-                android:textAllCaps="false"
-                android:textSize="13sp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                app:cornerRadius="12dp"/>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/offlineButton"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
                 android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Offline downloads"
-                android:textAllCaps="false"
-                android:textSize="13sp"
-                android:textColor="@color/text_primary"
-                android:maxLines="1"
-                android:ellipsize="end"
-                app:cornerRadius="12dp"
-                app:strokeWidth="1dp"/>
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="64dp"
+                    android:orientation="horizontal"
+                    android:padding="12dp">
+
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_icon_tile_accent"
+                        android:importantForAccessibility="no"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_bookmark"
+                        app:tint="@color/on_accent_container" />
+
+                    <TextView
+                        style="@style/Hsc.Text.Body"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/shortcut_bookmarks"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
 
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/profileButton"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+        <!-- Subjects -->
+        <TextView
+            style="@style/Hsc.Text.Section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="@string/subjects_title" />
+
+        <TextView
+            style="@style/Hsc.Text.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/home_subtitle" />
+
+        <ProgressBar
+            android:id="@+id/catalogProgress"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_gravity="end"
-            android:layout_marginTop="4dp"
-            android:text="My profile"
-            android:textAllCaps="false" />
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="28dp"
+            android:layout_marginBottom="12dp"
+            android:indeterminateTint="@color/primary"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/catalogError"
+            style="@style/Hsc.Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_error_soft"
+            android:gravity="center"
+            android:padding="14dp"
+            android:textColor="@color/on_error_container"
+            android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/profileDevicesLegacy" android:visibility="gone"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:id="@+id/retryButton"
+            style="@style/Widget.Hsc.Button.Outlined"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_gravity="end"
-            android:text=""
-            android:textAllCaps="false" />
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:text="@string/retry"
+            android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/emptyState"
+            style="@style/Hsc.Text.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawablePadding="12dp"
+            android:gravity="center"
+            android:paddingTop="36dp"
+            android:paddingBottom="28dp"
+            android:text="@string/empty_subjects"
+            android:visibility="gone"
+            app:drawableTint="@color/text_tertiary"
+            app:drawableTopCompat="@drawable/ic_menu_book" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/subjectList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-6dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="-6dp"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never" />
     </LinearLayout>
-
-    <!-- Subtle Section Divider -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/text_secondary"
-        android:alpha="0.12"/>
-
-    <!-- Loading Indicator -->
-    <ProgressBar
-        android:id="@+id/catalogProgress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="24dp"
-        android:layout_marginBottom="12dp"
-        android:visibility="gone"/>
-
-    <!-- Error State -->
-    <TextView
-        android:id="@+id/catalogError"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginTop="16dp"
-        android:padding="14dp"
-        android:gravity="center"
-        android:textSize="14sp"
-        android:lineSpacingExtra="2dp"
-        android:textColor="@color/error"
-        android:visibility="gone"/>
-
-    <!-- Retry Action -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/retryButton"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="wrap_content"
-        android:layout_height="44dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:text="@string/retry"
-        android:textAllCaps="false"
-        app:cornerRadius="10dp"
-        android:visibility="gone"/>
-
-    <!-- Empty State -->
-    <TextView
-        android:id="@+id/emptyState"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="28dp"
-        android:paddingEnd="28dp"
-        android:paddingTop="36dp"
-        android:paddingBottom="28dp"
-        android:gravity="center"
-        android:text="@string/empty_subjects"
-        android:textSize="14sp"
-        android:lineSpacingExtra="3dp"
-        android:textColor="@color/text_secondary"
-        android:visibility="gone"/>
-
-    <!-- Subject List -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/subjectList"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="20dp"
-        android:clipToPadding="false"
-        android:overScrollMode="never"/>
-
-</LinearLayout>
+</androidx.core.widget.NestedScrollView>

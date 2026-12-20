@@ -2,6 +2,11 @@ plugins {
  id 'com.android.application'
 }
 
+def hscApiBaseUrl = providers.gradleProperty('HSC_API_BASE_URL')
+        .orElse(providers.environmentVariable('HSC_API_BASE_URL'))
+        .orElse('http://192.168.0.101:8080/api/v1/')
+        .get()
+
 android {
  namespace 'bd.hscsolution.student'
  compileSdk 36
@@ -15,7 +20,7 @@ android {
   testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
   // এই লাইনটি defaultConfig ব্লকের ভেতরে থাকতে হবে
-  buildConfigField 'String', 'API_BASE_URL', '"http://192.168.0.106:8080/api/v1/"'
+  buildConfigField "String", "API_BASE_URL", "\"${hscApiBaseUrl}\""
  }
 
  buildFeatures {
@@ -25,8 +30,10 @@ android {
  buildTypes {
   debug {
    applicationIdSuffix '.debug'
+   manifestPlaceholders = [allowCleartextTraffic: "true"]
   }
   release {
+   manifestPlaceholders = [allowCleartextTraffic: "false"]
    minifyEnabled true
    shrinkResources true
    proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -72,4 +79,15 @@ dependencies {
  androidTestImplementation 'androidx.test:core:1.6.1' // ApplicationProvider এর জন্য এটি জরুরি
  androidTestImplementation 'androidx.test.ext:junit:1.2.1'
  androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+}
+
+
+tasks.configureEach { task ->
+ if (task.name.toLowerCase(Locale.ROOT).contains("release")) {
+  task.doFirst {
+   if (!hscApiBaseUrl.toLowerCase(Locale.ROOT).startsWith("https://")) {
+    throw new GradleException("Release builds require -PHSC_API_BASE_URL=https://your-production-api/...")
+   }
+  }
+ }
 }

@@ -34,8 +34,7 @@ public final class SearchViewModel extends ViewModel {
                 if (generation.get() == token) state.postValue(new SearchState.Success(result));
             } catch (Exception e) {
                 if (generation.get() != token || Thread.currentThread().isInterrupted()) return;
-                String message = e instanceof ApiException a ? a.error().message()
-                        : (e.getMessage() == null ? "Could not search. Please try again." : e.getMessage());
+                String message = bd.hscsolution.student.network.UserFacingError.message(e);
                 state.postValue(new SearchState.Error(message));
             }
         });

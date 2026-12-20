@@ -1,0 +1,1 @@
+import {PlanDetailPage} from '@/components/student-pages';export default async function Page({params}:{params:Promise<{planId:string}>}){const p=await params;return <PlanDetailPage planId={p.planId}/>}

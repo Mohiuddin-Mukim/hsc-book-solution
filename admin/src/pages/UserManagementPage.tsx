@@ -1,0 +1,16 @@
+import { useEffect, useState } from "react";
+import { rawJson } from "../api/http";
+import { authStore } from "../auth/authStore";
+type Staff={id:string;email:string;displayName:string;status:string;roles:string[];createdAt:string};
+const ROLES=["SUPER_ADMIN","ADMIN","MODERATOR","CONTENT_EDITOR"];
+export default function UserManagementPage(){
+ const [rows,setRows]=useState<Staff[]>([]),[email,setEmail]=useState(""),[name,setName]=useState(""),[password,setPassword]=useState(""),[roles,setRoles]=useState<string[]>(["CONTENT_EDITOR"]),[error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ async function load(){setRows(await rawJson<Staff[]>("/admin/users"));}
+ useEffect(()=>{void load().catch(e=>setError(e.message));},[]);
+ async function create(){setBusy(true);setError("");setMessage("");try{await rawJson("/admin/users",{method:"POST",body:JSON.stringify({email,password,displayName:name,roles})});setEmail("");setName("");setPassword("");setMessage("Staff account created.");await load();}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}
+ async function changeRoles(u:Staff){const next=window.prompt(`Comma-separated roles for ${u.email}`,u.roles.join(","));if(next===null)return;try{await rawJson(`/admin/users/${u.id}/roles`,{method:"PUT",body:JSON.stringify({roles:next.split(",").map(x=>x.trim()).filter(Boolean)})});await load();}catch(e){setError(e instanceof Error?e.message:String(e));}}
+ if(!authStore.getUser()?.roles.includes("SUPER_ADMIN")) return <div className="error-banner">Only a Super Admin can manage staff accounts and roles.</div>;
+ return <div><header className="page-head"><div><span className="eyebrow">ACCESS CONTROL</span><h1>Staff & Role Management</h1><p>Create and manage Super Admin, Admin, Moderator and Editor accounts.</p></div></header>{error&&<div className="error-banner">{error}</div>}{message&&<div className="notice">{message}</div>}
+ <section className="panel"><h2>Create staff account</h2><div className="filters two"><label>Full name<input value={name} onChange={e=>setName(e.target.value)} maxLength={160}/></label><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Temporary password (minimum 12 characters)<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={12}/></label></div><div className="filters two"><label>Assign role(s){ROLES.map(r=><label key={r} className="inline-check"><input type="checkbox" checked={roles.includes(r)} onChange={e=>setRoles(old=>e.target.checked?[...old,r]:old.filter(x=>x!==r))}/>{r}</label>)}</label><button className="primary" disabled={busy||!name.trim()||!email.trim()||password.length<12||roles.length===0} onClick={()=>void create()}>{busy?"Creating…":"Create account"}</button></div></section>
+ <section className="panel"><div className="panel-title"><h2>Existing staff</h2><button className="ghost" onClick={()=>void load()}>Refresh</button></div>{rows.map(u=><div className="table-row" key={u.id}><span><strong>{u.displayName}</strong><br/><small>{u.email}</small></span><span>{u.roles.join(", ")}<br/><small>{u.status}</small></span><button className="ghost" onClick={()=>void changeRoles(u)}>Manage roles</button></div>)}</section></div>
+}

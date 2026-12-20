@@ -29,20 +29,27 @@ public final class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.Hold
         h.title.setText(item.externalId() == null || item.externalId().isBlank()
                 ? item.chapterCode() : item.externalId());
         h.subject.setText(item.subjectName() + "  •  " + item.paperName());
-        String meta = item.chapterTitle() + "  •  " + (item.questionType() == null ? "" : item.questionType())
-                + (item.difficulty() == null ? "" : "  •  " + item.difficulty());
-        h.meta.setText(meta);
+        h.meta.setText(item.chapterTitle() == null ? "" : item.chapterTitle());
+        h.type.setVisibility(item.questionType() == null ? View.GONE : View.VISIBLE);
+        if (item.questionType() != null) h.type.setText(item.questionType());
+        h.diff.setVisibility(item.difficulty() == null ? View.GONE : View.VISIBLE);
+        if (item.difficulty() != null) h.diff.setText(item.difficulty());
+        h.marks.setVisibility(item.marks() == null ? View.GONE : View.VISIBLE);
+        if (item.marks() != null) h.marks.setText(h.itemView.getContext().getString(R.string.marks_n, item.marks().stripTrailingZeros().toPlainString()));
         h.itemView.setOnClickListener(v -> listener.onClick(item));
     }
     @Override public int getItemCount() { return items.size(); }
 
     static final class Holder extends RecyclerView.ViewHolder {
-        final TextView title, subject, meta;
+        final TextView title, subject, meta, type, diff, marks;
         Holder(View v) {
             super(v);
             title=v.findViewById(R.id.searchResultTitle);
             subject=v.findViewById(R.id.searchResultSubject);
             meta=v.findViewById(R.id.searchResultMeta);
+            type=v.findViewById(R.id.searchResultTypeTag);
+            diff=v.findViewById(R.id.searchResultDifficultyTag);
+            marks=v.findViewById(R.id.searchResultMarksTag);
         }
     }
 }

@@ -43,6 +43,12 @@ public class Question {
     @Column(name = "external_id", length = 160)
     public String externalId;
 
+    @Column(name = "source_label", length = 120)
+    public String sourceLabel;
+
+    @Column(name = "source_year")
+    public Short sourceYear;
+
     public String getExternalId() {
         return this.externalId;
     }

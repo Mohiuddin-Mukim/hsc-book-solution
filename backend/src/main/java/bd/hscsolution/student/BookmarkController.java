@@ -38,8 +38,9 @@ public class BookmarkController {
 
     @PutMapping("/{questionId}")
     public BookmarkDtos.BookmarkResponse add(@PathVariable UUID questionId,
+                                              @Valid @RequestBody(required = false) BookmarkDtos.NoteRequest request,
                                               @org.springframework.security.core.annotation.AuthenticationPrincipal AuthPrincipal p) {
-        return service.add(UUID.fromString(p.userId()), questionId);
+        return service.add(UUID.fromString(p.userId()), questionId, request == null ? null : request.note());
     }
 
     @DeleteMapping("/{questionId}")

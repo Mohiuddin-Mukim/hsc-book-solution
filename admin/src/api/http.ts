@@ -9,7 +9,7 @@ function refreshSession(){
   })().finally(()=>{refreshPromise=null;});
   return refreshPromise;
 }
-async function raw(path: string, init: RequestInit = {}, auth = true) {
+export async function apiFetch(path: string, init: RequestInit = {}, auth = true) {
   const h = new Headers(init.headers);
   h.set("Content-Type", "application/json");
   if (auth && authStore.getToken())
@@ -22,22 +22,24 @@ async function raw(path: string, init: RequestInit = {}, auth = true) {
   });
   if (r.status === 401 && auth) {
     const x = await refreshSession();
-    if (x) return raw(path, init, false);
+    if (x) return apiFetch(path, init, false);
     authStore.clear(); location.href = "/login";
   }
   if (!r.ok) {
     const e = await r.json().catch(() => ({ message: "Request failed" }));
-    throw new Error(e.message ?? "Request failed");
+    const message = e.message ?? e.detail ?? "Request failed";
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("hsc-api-error", {detail:{status:r.status,message,correlationId:e.correlationId??e.correlation_id,path,details:e.details}}));
+    throw new Error(message);
   }
   return r;
 }
 export async function googleLogin(idToken:string){
-  const r=await raw("/auth/google",{method:"POST",body:JSON.stringify({idToken})},false);
+  const r=await apiFetch("/auth/google",{method:"POST",body:JSON.stringify({idToken})},false);
   const x:LoginResponse=await r.json(); authStore.setLogin(x); return x;
 }
 
 export async function login(email: string, password: string) {
-  const r = await raw(
+  const r = await apiFetch(
     "/auth/login",
     { method: "POST", body: JSON.stringify({ email, password }) },
     false,
@@ -47,14 +49,14 @@ export async function login(email: string, password: string) {
   return x;
 }
 export async function logout() {
-  await raw("/auth/logout", { method: "POST", body: "{}" }, true).catch(
+  await apiFetch("/auth/logout", { method: "POST", body: "{}" }, true).catch(
     () => {},
   );
   authStore.clear();
 }
 export async function me() {
-  const r = await raw("/auth/me");
+  const r = await apiFetch("/auth/me");
   return r.json() as Promise<AuthUser>;
 }
 
-export async function rawJson<T=unknown>(path:string, init:RequestInit={}){ const r=await raw(path,init,true); return r.json() as Promise<T>; }
+export async function rawJson<T=unknown>(path:string, init:RequestInit={}){ const r=await apiFetch(path,init,true); return r.json() as Promise<T>; }

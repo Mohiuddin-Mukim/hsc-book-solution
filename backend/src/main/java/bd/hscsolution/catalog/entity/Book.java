@@ -19,10 +19,21 @@ public class Book {
     public Subject subject;
     @Column(nullable = false, length = 240)
     public String title;
+    @Column(name = "title_en", length = 240)
+    public String titleEn;
+    @Column(name = "title_bn", length = 240)
+    public String titleBn;
     @Column(length = 160)
     public String publisher;
     @Column(length = 30)
     public String isbn;
+
+    @Column(name = "paper_id")
+    public UUID paperId;
+    @Column(name = "cover_media_asset_id")
+    public UUID coverMediaAssetId;
+    @Column(name = "is_active", nullable = false)
+    public boolean active = true;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")

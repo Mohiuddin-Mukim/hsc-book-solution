@@ -12,11 +12,14 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
     private final JwtService jwt;
 
     public JwtAuthenticationFilter(JwtService jwt) {
@@ -39,8 +42,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 var principal = new AuthPrincipal(c.getSubject(), (String) c.get("email"));
                 SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(principal, null, auth));
             } catch (Exception ignored) {
-                System.err.println("JWT Validation Failed: " + ignored.getMessage());
-                ignored.printStackTrace();
+                // Never log the token or parser exception details supplied by an untrusted request.
+                log.debug("Rejected invalid bearer token");
                 SecurityContextHolder.clearContext();
             }
         }

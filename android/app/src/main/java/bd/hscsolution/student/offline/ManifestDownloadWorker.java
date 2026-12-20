@@ -77,10 +77,19 @@ public final class ManifestDownloadWorker extends Worker {
                 throw new IOException("Required offline math renderer is not declared or supported by this app.");
             }
 
-            if (m.accessUntil() != null && !m.accessUntil().isBlank()
-                    && !OffsetDateTime.parse(m.accessUntil()).isAfter(OffsetDateTime.now())) {
+            String signedInUserId = ((HscApplication) c).container().authManager.currentUserId();
+            if (m.ownerUserId() == null || m.ownerUserId().isBlank() || signedInUserId == null
+                    || !m.ownerUserId().equals(signedInUserId)) {
                 return Result.failure(new Data.Builder().putString(KEY_ERROR,
-                        "Offline access has expired. Connect to the internet to renew access.").build());
+                        "This offline package could not be linked to the signed-in account. Sign in again and refresh the package.").build());
+            }
+            if (m.entitlementRequired() && (m.accessUntil() == null || m.accessUntil().isBlank())) {
+                return Result.failure(new Data.Builder().putString(KEY_ERROR,
+                        "The server did not provide a verified access-expiry time. Please contact support or update the server configuration.").build());
+            }
+            if (m.entitlementRequired() && !OffsetDateTime.parse(m.accessUntil()).isAfter(OffsetDateTime.now())) {
+                return Result.failure(new Data.Builder().putString(KEY_ERROR,
+                        "Offline access has expired. If you believe this is incorrect, contact support through Profile → Help & Support.").build());
             }
 
             OfflineManifestEntity manifest = new OfflineManifestEntity(
@@ -88,6 +97,9 @@ public final class ManifestDownloadWorker extends Worker {
                     m.checksumSha256(), m.totalBytes(), 0, System.currentTimeMillis(), m.accessUntil(), false);
             OfflineManifestEntity oldManifest = db.offlineManifestDao().find(m.manifestId());
             manifest.scopeTitle = m.scopeTitle();
+            manifest.userScoped = true;
+            manifest.ownerUserId = m.ownerUserId();
+            manifest.entitlementRequired = m.entitlementRequired();
             if (oldManifest != null) {
                 manifest.id = oldManifest.id;
             }
@@ -310,7 +322,8 @@ public final class ManifestDownloadWorker extends Worker {
                 // Replace stale versions only after the new package is fully verified.
                 for (OfflineManifestEntity previous : db.offlineManifestDao().completeByScope(
                         m.scopeType(), m.scopeId().toString(), m.languageCode())) {
-                    if (!m.manifestId().equals(previous.manifestId)) {
+                    if (!m.manifestId().equals(previous.manifestId)
+                            && Objects.equals(previous.ownerUserId, m.ownerUserId())) {
                         OfflineManager.deleteManifest(c, previous.manifestId);
                     }
                 }
@@ -318,11 +331,15 @@ public final class ManifestDownloadWorker extends Worker {
             return Result.success(new Data.Builder().putString(KEY_MANIFEST_ID, m.manifestId()).build());
         } catch (java.net.UnknownHostException | java.net.ConnectException
                  | java.net.SocketTimeoutException | RetryableDownloadException e) {
+            if (getRunAttemptCount() >= 4) {
+                return Result.failure(new Data.Builder().putString(KEY_ERROR,
+                        bd.hscsolution.student.network.UserFacingError.message(e)).build());
+            }
             return Result.retry();
         } catch (Exception e) {
             android.util.Log.e("ManifestDownloadWorker", "Download failed", e);
             return Result.failure(new Data.Builder().putString(KEY_ERROR,
-                    e.getMessage() == null ? "Offline download failed." : e.getMessage()).build());
+                    bd.hscsolution.student.network.UserFacingError.message(e)).build());
         }
 
     }

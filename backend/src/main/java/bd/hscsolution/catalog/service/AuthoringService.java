@@ -68,7 +68,10 @@ public class AuthoringService {
         mutable(v);
         if (!Objects.equals(v.lockVersion, r.expectedLockVersion()))
             throw conflict("Draft changed by another user. Reload before saving.");
-        v.languageCode = normalizeLanguage(r.languageCode());
+        if (!Objects.equals(v.languageCode, normalizeLanguage(r.languageCode())))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A version language is immutable. Create a new language version instead.");
+
         v.stem = r.stem().trim();
         v.marks = r.marks();
         try {
@@ -81,26 +84,374 @@ public class AuthoringService {
         } catch (ObjectOptimisticLockingFailureException e) {
             throw conflict("Draft changed by another user. Reload before saving.");
         }
+        db.update("""
+            insert into question_language_state(question_id,language_code,current_version_id,status,updated_at)
+            values(?,?,?,'DRAFT',now())
+            on conflict(question_id,language_code) do update set
+              current_version_id=excluded.current_version_id,
+              status=case when question_language_state.published_version_id=excluded.current_version_id
+                          then 'PUBLISHED' else 'DRAFT' end,
+              updated_at=now()
+            """, qid, v.languageCode, v.getId());
         audit.record(actor, "CONTENT_EDIT", "QUESTION_VERSION", versionId,
                 null, Map.of("questionId", qid, "lockVersion", v.lockVersion));
         return detail(v);
     }
 
+    /**
+     * Lists every language where either the question version or its matching solution
+     * has not been published. This is intentionally based on language-state pointers,
+     * not root status fields, because multilingual publication is independent.
+     */
+    public List<Map<String, Object>> unpublishedContent() {
+        return unpublishedContent(null);
+    }
+
+    public List<Map<String, Object>> unpublishedContent(UUID chapterId) {
+        return db.query("""
+            select q.id question_id, q.chapter_id chapter_id, q.question_type, q.status question_status,
+                   c.code chapter_code, qls.language_code,
+                   qls.current_version_id question_version_id,
+                   qls.published_version_id question_published_version_id,
+                   qls.status question_language_status,
+                   qv.version_no question_version_no, qv.stem,
+                   so.id solution_id,
+                   sls.current_version_id solution_version_id,
+                   sls.published_version_id solution_published_version_id,
+                   sls.status solution_language_status,
+                   sv.version_no solution_version_no
+            from question_language_state qls
+            join question q on q.id=qls.question_id
+            join chapter c on c.id=q.chapter_id
+            left join question_version qv on qv.id=qls.current_version_id
+            left join solution so on so.question_id=q.id
+            left join solution_language_state sls
+              on sls.solution_id=so.id and sls.language_code=qls.language_code
+            left join solution_version sv on sv.id=sls.current_version_id
+            where q.status <> 'ARCHIVED'
+              and (cast(? as uuid) is null or q.chapter_id = ?)
+              and (
+                qls.current_version_id is not null and
+                (qls.published_version_id is null or qls.published_version_id <> qls.current_version_id)
+                or
+                sls.current_version_id is not null and
+                (sls.published_version_id is null or sls.published_version_id <> sls.current_version_id)
+              )
+            order by c.code, q.id, qls.language_code
+            """, (rs, n) -> {
+                Map<String,Object> row = new LinkedHashMap<>();
+                row.put("questionId", rs.getObject("question_id", UUID.class));
+                row.put("chapterId", rs.getObject("chapter_id", UUID.class));
+                row.put("questionType", rs.getString("question_type"));
+                row.put("questionStatus", rs.getString("question_status"));
+                row.put("chapterCode", rs.getString("chapter_code"));
+                row.put("languageCode", rs.getString("language_code"));
+                row.put("questionVersionId", rs.getObject("question_version_id", UUID.class));
+                row.put("questionPublishedVersionId", rs.getObject("question_published_version_id", UUID.class));
+                row.put("questionLanguageStatus", rs.getString("question_language_status"));
+                row.put("questionVersionNo", rs.getObject("question_version_no"));
+                row.put("stem", rs.getString("stem"));
+                row.put("solutionId", rs.getObject("solution_id", UUID.class));
+                row.put("solutionVersionId", rs.getObject("solution_version_id", UUID.class));
+                row.put("solutionPublishedVersionId", rs.getObject("solution_published_version_id", UUID.class));
+                row.put("solutionLanguageStatus", rs.getString("solution_language_status"));
+                row.put("solutionVersionNo", rs.getObject("solution_version_no"));
+                return row;
+            }, chapterId, chapterId);
+    }
+
+    /** Publish the current question and matching solution language atomically. */
+    @Transactional
+    public Map<String,Object> publishLanguageBundle(UUID questionId, UUID questionVersionId,
+                                                    UUID solutionVersionId, UUID actor) {
+        Question question = q(questionId);
+        if (question.status == ContentStatus.ARCHIVED)
+            throw conflict("Archived questions cannot be published.");
+        QuestionVersion qv = qv(questionId, questionVersionId);
+        Map<String,Object> qState = db.query("""
+            select current_version_id,status from question_language_state
+            where question_id=? and language_code=?
+            """, rs -> {
+                if (!rs.next()) return null;
+                Map<String,Object> row = new HashMap<>();
+                row.put("currentVersionId", rs.getObject("current_version_id", UUID.class));
+                row.put("status", rs.getString("status"));
+                return row;
+            }, questionId, qv.languageCode);
+        if (qState == null || !Objects.equals(qState.get("currentVersionId"), questionVersionId))
+            throw conflict("The selected question version is no longer the current language version. Reload the editor.");
+        String qStatus = String.valueOf(qState.get("status"));
+        if (!Set.of("SUBMITTED", "APPROVED", "PUBLISHED").contains(qStatus))
+            throw conflict("Submit the question language before publishing it. Draft or changes-requested versions cannot be published.");
+        validateQuestionMedia(questionVersionId);
+
+        Solution solution = solutions.findByQuestionId(questionId).orElse(null);
+        UUID publishedSolutionVersionId = null;
+        if (solution != null) {
+            if (solutionVersionId == null)
+                throw conflict("A solution exists, but no matching language version was selected. Save the solution in " + qv.languageCode + " first.");
+            SolutionVersion sv = solutionVersion(questionId, solutionVersionId);
+            if (!Objects.equals(sv.languageCode, qv.languageCode))
+                throw conflict("Question and solution languages must match for a combined publish.");
+            Map<String,Object> sState = db.query("""
+                select current_version_id,status from solution_language_state
+                where solution_id=? and language_code=?
+                """, rs -> {
+                    if (!rs.next()) return null;
+                    Map<String,Object> row = new HashMap<>();
+                    row.put("currentVersionId", rs.getObject("current_version_id", UUID.class));
+                    row.put("status", rs.getString("status"));
+                    return row;
+                }, solution.getId(), sv.languageCode);
+            if (sState == null || !Objects.equals(sState.get("currentVersionId"), solutionVersionId))
+                throw conflict("The selected solution version is not the current version for this language. Save and reload it first.");
+            String sStatus = String.valueOf(sState.get("status"));
+            if (!Set.of("SUBMITTED", "APPROVED", "PUBLISHED").contains(sStatus))
+                throw conflict("Submit the solution for review before publishing the question and solution together.");
+            validateSolutionMedia(solutionVersionId);
+            db.update("""
+                update solution_language_state
+                   set published_version_id=current_version_id,status='PUBLISHED',updated_at=now()
+                 where solution_id=? and language_code=? and current_version_id=?
+                """, solution.getId(), sv.languageCode, solutionVersionId);
+            if (solution.publishedVersionId == null) solution.publishedVersionId = solutionVersionId;
+            solution.status = ContentStatus.PUBLISHED;
+            solutions.saveAndFlush(solution);
+            publishedSolutionVersionId = solutionVersionId;
+        }
+
+        db.update("""
+            update question_language_state
+               set published_version_id=current_version_id,status='PUBLISHED',updated_at=now()
+             where question_id=? and language_code=? and current_version_id=?
+            """, questionId, qv.languageCode, questionVersionId);
+        if (question.publishedVersionId == null) question.publishedVersionId = questionVersionId;
+        question.status = ContentStatus.PUBLISHED;
+        questions.saveAndFlush(question);
+
+        audit.record(actor, "CONTENT_LANGUAGE_BUNDLE_PUBLISHED", "QUESTION", questionId, null,
+                Map.of("questionVersionId", questionVersionId.toString(),
+                       "solutionVersionId", publishedSolutionVersionId == null ? "" : publishedSolutionVersionId.toString(),
+                       "language", qv.languageCode));
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("questionId", questionId);
+        result.put("languageCode", qv.languageCode);
+        result.put("questionVersionId", questionVersionId);
+        result.put("questionStatus", "PUBLISHED");
+        result.put("solutionVersionId", publishedSolutionVersionId);
+        result.put("solutionStatus", publishedSolutionVersionId == null ? "NO_SOLUTION" : "PUBLISHED");
+        return result;
+    }
+
+    @Transactional
+    public Map<String,Object> transitionSolutionLanguageVersion(UUID questionId, UUID versionId,
+                                                                 ContentStatus target, String note, UUID actor) {
+        SolutionVersion version = solutionVersion(questionId, versionId);
+        Solution solution = version.getSolution();
+        Map<String,Object> state = db.query("""
+            select current_version_id,status from solution_language_state
+            where solution_id=? and language_code=?
+            """, rs -> {
+                if (!rs.next()) return null;
+                Map<String,Object> row = new HashMap<>();
+                row.put("currentVersionId", rs.getObject("current_version_id", UUID.class));
+                row.put("status", rs.getString("status"));
+                return row;
+            }, solution.getId(), version.languageCode);
+        if (state == null || !Objects.equals(state.get("currentVersionId"), versionId))
+            throw conflict("Only the current solution version for this language can move through review.");
+        ContentStatus from = ContentStatus.valueOf(String.valueOf(state.get("status")));
+        validateTransition(from, target);
+        if (target == ContentStatus.PUBLISHED) {
+            validateSolutionMedia(versionId);
+            db.update("update solution_language_state set published_version_id=?,status='PUBLISHED',updated_at=now() where solution_id=? and language_code=? and current_version_id=?",
+                    versionId, solution.getId(), version.languageCode, versionId);
+            if (solution.publishedVersionId == null) solution.publishedVersionId = versionId;
+            solution.status = ContentStatus.PUBLISHED;
+            solutions.saveAndFlush(solution);
+        } else {
+            db.update("update solution_language_state set status=?,updated_at=now() where solution_id=? and language_code=?",
+                    target.name(), solution.getId(), version.languageCode);
+        }
+        audit.record(actor, "CONTENT_SOLUTION_LANGUAGE_" + target.name(), "SOLUTION_VERSION", versionId,
+                Map.of("fromStatus", from.name()), Map.of("toStatus", target.name(), "language", version.languageCode,
+                        "note", note == null ? "" : note));
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("questionId", questionId); result.put("solutionVersionId", versionId);
+        result.put("languageCode", version.languageCode); result.put("fromStatus", from.name());
+        result.put("status", target.name());
+        return result;
+    }
+
+    public List<Map<String, Object>> languageStates(UUID questionId) {
+        q(questionId);
+        return db.query("""
+            select qls.language_code, qls.current_version_id, qls.published_version_id, qls.status,
+                   cv.version_no current_version_no, pv.version_no published_version_no,
+                   sls.current_version_id solution_current_version_id,
+                   sls.published_version_id solution_published_version_id,
+                   sls.status solution_status
+            from question_language_state qls
+            left join question_version cv on cv.id=qls.current_version_id
+            left join question_version pv on pv.id=qls.published_version_id
+            left join solution so on so.question_id=qls.question_id
+            left join solution_language_state sls on sls.solution_id=so.id and sls.language_code=qls.language_code
+            where qls.question_id=? order by qls.language_code
+            """, (rs, n) -> {
+                Map<String,Object> item = new LinkedHashMap<>();
+                item.put("languageCode", rs.getString("language_code"));
+                item.put("currentVersionId", rs.getObject("current_version_id"));
+                item.put("publishedVersionId", rs.getObject("published_version_id"));
+                item.put("status", rs.getString("status"));
+                item.put("currentVersionNo", rs.getObject("current_version_no"));
+                item.put("publishedVersionNo", rs.getObject("published_version_no"));
+                item.put("solutionCurrentVersionId", rs.getObject("solution_current_version_id"));
+                item.put("solutionPublishedVersionId", rs.getObject("solution_published_version_id"));
+                item.put("solutionStatus", rs.getString("solution_status"));
+                return item;
+            }, questionId);
+    }
+
+    public List<Map<String,Object>> languageReviewQueue(ContentStatus status) {
+        return db.query("""
+            select q.id question_id, q.question_type, c.code chapter_code,
+                   qls.language_code, qls.current_version_id version_id, qls.status,
+                   qv.version_no, qv.stem, qv.marks
+            from question_language_state qls
+            join question q on q.id=qls.question_id
+            join chapter c on c.id=q.chapter_id
+            join question_version qv on qv.id=qls.current_version_id
+            where qls.status=? and q.status<>'ARCHIVED'
+            order by c.code, q.id, qls.language_code
+            """, (rs,n) -> {
+                Map<String,Object> row = new LinkedHashMap<>();
+                row.put("questionId", rs.getObject("question_id"));
+                row.put("questionType", rs.getString("question_type"));
+                row.put("chapterCode", rs.getString("chapter_code"));
+                row.put("languageCode", rs.getString("language_code"));
+                row.put("versionId", rs.getObject("version_id"));
+                row.put("status", rs.getString("status"));
+                row.put("versionNo", rs.getInt("version_no"));
+                row.put("stem", rs.getString("stem"));
+                row.put("marks", rs.getBigDecimal("marks"));
+                return row;
+            }, status.name());
+    }
+
+    @Transactional
+    public Map<String, Object> transitionLanguageVersion(UUID questionId, UUID versionId,
+                                                          ContentStatus target, String note, UUID actor) {
+        Question question = q(questionId);
+        if (question.status == ContentStatus.ARCHIVED)
+            throw conflict("Archived questions cannot enter a language workflow.");
+        QuestionVersion version = qv(questionId, versionId);
+        Map<String,Object> state = db.query("""
+            select current_version_id,status,published_version_id
+            from question_language_state where question_id=? and language_code=?
+            """, rs -> {
+                if (!rs.next()) return null;
+                Map<String,Object> m = new HashMap<>();
+                m.put("currentVersionId", rs.getObject("current_version_id", UUID.class));
+                m.put("status", rs.getString("status"));
+                m.put("publishedVersionId", rs.getObject("published_version_id", UUID.class));
+                return m;
+            }, questionId, version.languageCode);
+        if (state == null || !Objects.equals(state.get("currentVersionId"), versionId))
+            throw conflict("Only the current draft of this language can move through review.");
+        ContentStatus from = state.get("status") == null ? ContentStatus.DRAFT : ContentStatus.valueOf((String) state.get("status"));
+        validateTransition(from, target);
+        if (target == ContentStatus.PUBLISHED) {
+            validateQuestionMedia(versionId);
+            db.update("update question_language_state set published_version_id=?,status='PUBLISHED',updated_at=now() where question_id=? and language_code=?",
+                    versionId, questionId, version.languageCode);
+            if (question.status != ContentStatus.PUBLISHED || question.publishedVersionId == null) {
+                question.publishedVersionId = versionId;
+                question.status = ContentStatus.PUBLISHED;
+                questions.saveAndFlush(question);
+            }
+            // The publisher's explicit question-language publish action publishes the
+            // matching submitted/approved solution language in the same transaction.
+            Solution matchingSolution = solutions.findByQuestionId(questionId).orElse(null);
+            if (matchingSolution != null) {
+                Map<String,Object> solutionState = db.query("""
+                    select current_version_id,status from solution_language_state
+                    where solution_id=? and language_code=?
+                    """, rs -> {
+                        if (!rs.next()) return null;
+                        Map<String,Object> row = new HashMap<>();
+                        row.put("currentVersionId", rs.getObject("current_version_id", UUID.class));
+                        row.put("status", rs.getString("status"));
+                        return row;
+                    }, matchingSolution.getId(), version.languageCode);
+                if (solutionState != null && solutionState.get("currentVersionId") != null) {
+                    String solutionStatus = String.valueOf(solutionState.get("status"));
+                    if (!Set.of("SUBMITTED", "APPROVED", "PUBLISHED").contains(solutionStatus))
+                        throw conflict("The matching solution must be submitted before publishing this question language.");
+                    UUID solutionVersionId = (UUID) solutionState.get("currentVersionId");
+                    validateSolutionMedia(solutionVersionId);
+                    db.update("update solution_language_state set published_version_id=current_version_id,status='PUBLISHED',updated_at=now() where solution_id=? and language_code=? and current_version_id=?",
+                            matchingSolution.getId(), version.languageCode, solutionVersionId);
+                    if (matchingSolution.publishedVersionId == null) matchingSolution.publishedVersionId = solutionVersionId;
+                    matchingSolution.status = ContentStatus.PUBLISHED;
+                    solutions.saveAndFlush(matchingSolution);
+                }
+            }
+        } else {
+            db.update("update question_language_state set status=?,updated_at=now() where question_id=? and language_code=?",
+                    target.name(), questionId, version.languageCode);
+        }
+        audit.record(actor, "CONTENT_LANGUAGE_" + target.name(), "QUESTION_VERSION", versionId,
+                Map.of("fromStatus", from.name()), Map.of("toStatus", target.name(), "language", version.languageCode,
+                        "note", note == null ? "" : note));
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("questionId", questionId);
+        result.put("versionId", versionId);
+        result.put("languageCode", version.languageCode);
+        result.put("fromStatus", from.name());
+        result.put("status", target.name());
+        return result;
+    }
+
     public AcademicDtos.QuestionDetail detailForAdmin(UUID questionId) {
+        return detailForAdmin(questionId, null);
+    }
+
+    public AcademicDtos.QuestionDetail detailForAdmin(UUID questionId, String requestedLanguage) {
         Question q = q(questionId);
-        QuestionVersion v = q.currentVersionId == null ? null : qVersions.findById(q.currentVersionId).orElse(null);
-        Solution s = solutions.findByQuestionId(q.getId()).orElse(null);
-        SolutionVersion sv = (s == null || s.currentVersionId == null) ? null : sVersions.findById(s.currentVersionId).orElse(null);
-
-        AcademicDtos.QuestionVersionDetail qvd = (v == null) ? null : detail(v);
-        AcademicDtos.SolutionDetail sd = (s == null) ? null : new AcademicDtos.SolutionDetail(
-                s.getId(), s.status, s.currentVersionId, sv == null ? null : solutionDetail(sv)
-        );
-
-        return new AcademicDtos.QuestionDetail(
-                q.getId(), q.getChapter().getId(), q.getChapter().getCode(), null,
-                q.questionType, q.difficulty, q.status, qvd, sd
-        );
+        String language = requestedLanguage == null || requestedLanguage.isBlank()
+                ? null : normalizeLanguage(requestedLanguage);
+        QuestionVersion v = null;
+        if (language != null) {
+            UUID versionId = db.query("select current_version_id from question_language_state where question_id=? and language_code=?",
+                    rs -> rs.next() ? rs.getObject(1, UUID.class) : null, questionId, language);
+            if (versionId != null) v = qVersions.findById(versionId).orElse(null);
+            if (v == null) {
+                List<QuestionVersion> versions = qVersions.findByQuestionIdAndLanguageCodeOrderByVersionNoDesc(questionId, language);
+                if (!versions.isEmpty()) v = versions.get(0);
+            }
+        } else {
+            UUID versionId = q.currentVersionId != null ? q.currentVersionId : q.publishedVersionId;
+            v = versionId == null ? null : qVersions.findById(versionId).orElse(null);
+        }
+        Solution solution = solutions.findByQuestionId(q.getId()).orElse(null);
+        SolutionVersion sv = null;
+        if (solution != null) {
+            UUID versionId = null;
+            if (language != null) {
+                versionId = db.query("select current_version_id from solution_language_state where solution_id=? and language_code=?",
+                        rs -> rs.next() ? rs.getObject(1, UUID.class) : null, solution.getId(), language);
+                if (versionId == null) {
+                    List<SolutionVersion> versions = sVersions.findBySolutionIdAndLanguageCodeOrderByVersionNoDesc(solution.getId(), language);
+                    if (!versions.isEmpty()) versionId = versions.get(0).getId();
+                }
+            } else versionId = solution.currentVersionId != null ? solution.currentVersionId : solution.publishedVersionId;
+            if (versionId != null) sv = sVersions.findById(versionId).orElse(null);
+        }
+        AcademicDtos.QuestionVersionDetail qvd = v == null ? null : detail(v);
+        AcademicDtos.SolutionDetail sd = solution == null ? null : new AcademicDtos.SolutionDetail(
+                solution.getId(), solution.status, solution.currentVersionId, sv == null ? null : solutionDetail(sv), solution.publishedVersionId);
+        return new AcademicDtos.QuestionDetail(q.getId(), q.getChapter().getId(), q.getChapter().getCode(),
+                null, q.questionType, q.difficulty, q.status, qvd, sd, q.publishedVersionId);
     }
 
     @Transactional
@@ -110,8 +461,18 @@ public class AuthoringService {
         mutable(v);
         if (!Objects.equals(v.lockVersion, r.expectedLockVersion()))
             throw conflict("Draft changed by another user. Reload before saving.");
-        v.languageCode = normalizeLanguage(r.languageCode());
+        if (!Objects.equals(v.languageCode, normalizeLanguage(r.languageCode())))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A solution version language is immutable. Create a new language version instead.");
+
         v.summary = r.summary();
+        if (r.finalAnswer() != null) {
+            try {
+                v.metadata = mapper.writeValueAsString(Map.of("finalAnswer", r.finalAnswer()));
+            } catch (Exception ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid solution final answer");
+            }
+        }
         List<SolutionStep> old = steps.findAll().stream()
                 .filter(x -> x.getSolutionVersion() != null && Objects.equals(x.getSolutionVersion().getId(), v.getId()))
                 .toList();
@@ -143,6 +504,15 @@ public class AuthoringService {
         } catch (ObjectOptimisticLockingFailureException e) {
             throw conflict("Draft changed by another user. Reload before saving.");
         }
+        db.update("""
+            insert into solution_language_state(solution_id,language_code,current_version_id,status,updated_at)
+            values(?,?,?,'DRAFT',now())
+            on conflict(solution_id,language_code) do update set
+              current_version_id=excluded.current_version_id,
+              status=case when solution_language_state.published_version_id=excluded.current_version_id
+                          then 'PUBLISHED' else 'DRAFT' end,
+              updated_at=now()
+            """, v.getSolution().getId(), v.languageCode, v.getId());
         audit.record(actor, "CONTENT_EDIT", "SOLUTION_VERSION", versionId, null, Map.of("questionId", qid, "lockVersion", v.lockVersion));
         return solutionDetail(v);
     }
@@ -193,8 +563,66 @@ public class AuthoringService {
         Question q = q(qid);
         ContentStatus from = q.status, to = r.targetStatus();
         validateTransition(from, to);
-        if (to == ContentStatus.PUBLISHED) validatePublish(q);
-        if (to == ContentStatus.PUBLISHED) q.publishedVersionId = q.currentVersionId;
+        QuestionVersion activeVersion = q.currentVersionId == null ? null : qVersions.findById(q.currentVersionId).orElse(null);
+        if (to == ContentStatus.PUBLISHED) {
+            validatePublish(q);
+            if (activeVersion != null) {
+                List<UUID> approvedVersions = db.query("select current_version_id from question_language_state where question_id=? and status='APPROVED' and current_version_id is not null",
+                        (rs,n) -> rs.getObject(1, UUID.class), qid);
+                for (UUID approvedVersion : approvedVersions) validateQuestionMedia(approvedVersion);
+                int published = db.update("update question_language_state set published_version_id=current_version_id,status='PUBLISHED',updated_at=now() where question_id=? and status='APPROVED' and current_version_id is not null", qid);
+                if (published == 0) {
+                    db.update("""
+                        insert into question_language_state(question_id,language_code,current_version_id,published_version_id,status,updated_at)
+                        values(?,?,?,?,'PUBLISHED',now())
+                        on conflict(question_id,language_code) do update set current_version_id=excluded.current_version_id,
+                          published_version_id=excluded.published_version_id,status='PUBLISHED',updated_at=now()
+                        """, qid, activeVersion.languageCode, activeVersion.getId(), activeVersion.getId());
+                }
+            }
+            if (q.publishedVersionId == null) q.publishedVersionId = q.currentVersionId;
+            // Keep the legacy whole-question publish path consistent with the
+            // per-language path: publish matching submitted/approved solutions too.
+            Solution matchingSolution = solutions.findByQuestionId(qid).orElse(null);
+            if (matchingSolution != null) {
+                List<Map<String,Object>> matchingVersions = db.query("""
+                    select sls.language_code, sls.current_version_id
+                    from question_language_state qls
+                    join solution_language_state sls
+                      on sls.solution_id=? and sls.language_code=qls.language_code
+                    where qls.question_id=?
+                      and qls.published_version_id=qls.current_version_id
+                      and sls.current_version_id is not null
+                      and sls.status in ('SUBMITTED','APPROVED','PUBLISHED')
+                    """, (rs,n) -> {
+                        Map<String,Object> row = new HashMap<>();
+                        row.put("languageCode", rs.getString("language_code"));
+                        row.put("versionId", rs.getObject("current_version_id", UUID.class));
+                        return row;
+                    }, matchingSolution.getId(), qid);
+                for (Map<String,Object> item : matchingVersions) {
+                    UUID solutionVersionId = (UUID) item.get("versionId");
+                    String solutionLanguage = String.valueOf(item.get("languageCode"));
+                    validateSolutionMedia(solutionVersionId);
+                    db.update("update solution_language_state set published_version_id=current_version_id,status='PUBLISHED',updated_at=now() where solution_id=? and language_code=? and current_version_id=?",
+                            matchingSolution.getId(), solutionLanguage, solutionVersionId);
+                    if (matchingSolution.publishedVersionId == null) matchingSolution.publishedVersionId = solutionVersionId;
+                }
+                if (!matchingVersions.isEmpty()) {
+                    matchingSolution.status = ContentStatus.PUBLISHED;
+                    solutions.saveAndFlush(matchingSolution);
+                }
+            }
+        } else if (activeVersion != null) {
+            db.update("""
+                insert into question_language_state(question_id,language_code,current_version_id,status,updated_at)
+                values(?,?,?, ?,now())
+                on conflict(question_id,language_code) do update set
+                  current_version_id=excluded.current_version_id,status=excluded.status,updated_at=now()
+                """, qid, activeVersion.languageCode, activeVersion.getId(), to.name());
+            db.update("update question_language_state set status=?,updated_at=now() where question_id=? and current_version_id is not null and (published_version_id is null or current_version_id<>published_version_id) and status<>'ARCHIVED'",
+                    to.name(), qid);
+        }
         q.status = to;
         questions.saveAndFlush(q);
         UUID event = UUID.randomUUID();
@@ -204,7 +632,7 @@ public class AuthoringService {
                 Map.of("status", from.name()), Map.of("status", to.name(), "note", r.note() == null ? "" : r.note()));
         QuestionVersion v = q.currentVersionId == null ? null : qVersions.findById(q.currentVersionId).orElse(null);
         return new AcademicDtos.QuestionDetail(q.getId(), q.getChapter().getId(), q.getChapter().getCode(), null, q.questionType, q.difficulty, q.status,
-                v == null ? null : detail(v), null);
+                v == null ? null : detail(v), null, q.publishedVersionId);
     }
 
     @Transactional
@@ -256,13 +684,19 @@ public class AuthoringService {
         q.currentVersionId = v.getId();
         q.status = ContentStatus.DRAFT;
         q = questions.saveAndFlush(q);
+        db.update("""
+            insert into question_language_state(question_id,language_code,current_version_id,status,updated_at)
+            values(?,?,?,'DRAFT',now())
+            on conflict(question_id,language_code) do update set
+              current_version_id=excluded.current_version_id,status='DRAFT',updated_at=now()
+            """, qid, v.languageCode, v.getId());
 
         audit.record(actor, "CONTENT_ROLLBACK", "QUESTION", qid,
                 Map.of("fromVersionId", source.getId()), Map.of("newVersionId", v.getId()));
 
         return new AcademicDtos.QuestionDetail(
                 q.getId(), q.getChapter().getId(), q.getChapter().getCode(), null,
-                q.questionType, q.difficulty, q.status, detail(v), null
+                q.questionType, q.difficulty, q.status, detail(v), null, q.publishedVersionId
         );
     }
 
@@ -363,13 +797,19 @@ public class AuthoringService {
     }
 
     private void mutable(QuestionVersion v) {
-        if (v.getQuestion() != null && Objects.equals(v.getQuestion().getPublishedVersionId(), v.getId())) {
+        if (v.getQuestion() != null && Objects.equals(v.getQuestion().getPublishedVersionId(), v.getId())
+                || Boolean.TRUE.equals(db.queryForObject(
+                    "select exists(select 1 from question_language_state where published_version_id=?)",
+                    Boolean.class, v.getId()))) {
             throw conflict("Published question version is immutable");
         }
     }
 
     private void mutable(SolutionVersion v) {
-        if (v.getSolution() != null && Objects.equals(v.getSolution().getPublishedVersionId(), v.getId())) {
+        if (v.getSolution() != null && Objects.equals(v.getSolution().getPublishedVersionId(), v.getId())
+                || Boolean.TRUE.equals(db.queryForObject(
+                    "select exists(select 1 from solution_language_state where published_version_id=?)",
+                    Boolean.class, v.getId()))) {
             throw conflict("Published solution version is immutable");
         }
     }
@@ -379,7 +819,10 @@ public class AuthoringService {
     }
 
     private String normalizeLanguage(String s) {
-        return "en".equalsIgnoreCase(s) ? "en" : "bn";
+        String language = s == null ? "" : s.trim().toLowerCase(Locale.ROOT);
+        if (!Set.of("bn", "en").contains(language))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "languageCode must be bn or en");
+        return language;
     }
 
     private ContentStatus status(String s) {
@@ -415,7 +858,7 @@ public class AuthoringService {
                 .filter(Objects::nonNull)
                 .toList();
 
-        return new AcademicDtos.QuestionVersionDetail(v.getId(), v.versionNo, v.languageCode, v.stem, v.marks, v.lockVersion, os, es, ms);
+        return new AcademicDtos.QuestionVersionDetail(v.getId(), v.versionNo, v.languageCode, v.stem, v.marks, extractFinalAnswer(v.metadata), v.lockVersion, os, es, ms);
     }
 
 
@@ -423,7 +866,20 @@ public class AuthoringService {
         var ss = steps.findAll().stream()
                 .filter(x -> x.getSolutionVersion() != null && Objects.equals(x.getSolutionVersion().getId(), v.getId()))
                 .sorted(Comparator.comparingInt(x -> x.stepNo))
-                .map(x -> new AcademicDtos.SolutionStepDto(x.getId(), x.stepNo, x.title, x.body, List.of()))
+                .map(x -> {
+                    var stepAssets = stepMedia.findBySolutionStepIdOrderByDisplayOrderAsc(x.getId()).stream()
+                            .map(a -> a.getMediaAsset() == null ? null : media.findById(a.getMediaAsset().getId())
+                                    .map(m -> new MediaDtos.MediaAssetResponse(
+                                            m.getId(), a.attachmentRole, a.displayOrder, m.caption, m.altText,
+                                            m.width == null ? 0 : m.width, m.height == null ? 0 : m.height,
+                                            m.byteSize, m.mimeType, m.checksumSha256,
+                                            m.getLifecycleState() == null ? "PENDING" : m.getLifecycleState().name(),
+                                            "/api/v1/media/" + m.getId(),
+                                            media.questionUsage(m.getId()) + media.stepUsage(m.getId())))
+                                    .orElse(null))
+                            .filter(Objects::nonNull).toList();
+                    return new AcademicDtos.SolutionStepDto(x.getId(), x.stepNo, x.title, x.body, stepAssets);
+                })
                 .toList();
 
         String finalAnswer = extractFinalAnswer(v.metadata);
@@ -453,6 +909,35 @@ public class AuthoringService {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * Review queue: list questions by status with full QuestionSummary fields
+     * (languageCode, stemPreview, marks, versionNo, hasSolution) populated from current version.
+     */
+    @Transactional(Transactional.TxType.SUPPORTS)
+    public List<AcademicDtos.QuestionSummary> reviewQueue(ContentStatus status) {
+        return questions.findByStatusOrderByIdAsc(status).stream().map(q -> {
+            UUID versionId = q.currentVersionId != null ? q.currentVersionId : q.publishedVersionId;
+            QuestionVersion version = versionId == null ? null : qVersions.findById(versionId).orElse(null);
+            boolean hasSolution = solutions.findByQuestionId(q.getId()).isPresent();
+            String stem = version == null || version.stem == null ? null
+                    : (version.stem.length() > 800 ? version.stem.substring(0, 800) + "…" : version.stem);
+            return new AcademicDtos.QuestionSummary(
+                    q.getId(),
+                    q.chapter.id,
+                    q.chapter.code,
+                    q.questionType,
+                    q.difficulty,
+                    q.status,
+                    q.currentVersionId,
+                    version == null ? null : version.languageCode,
+                    stem,
+                    version == null ? null : version.marks,
+                    version == null ? null : version.versionNo,
+                    hasSolution
+            );
+        }).toList();
     }
 
 }

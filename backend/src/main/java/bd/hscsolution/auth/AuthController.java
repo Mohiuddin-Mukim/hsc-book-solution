@@ -32,7 +32,7 @@ public class AuthController {
     public AuthDtos.LoginResponse login(@Valid @RequestBody AuthDtos.LoginRequest req, HttpServletRequest r, HttpServletResponse s) {
         var out = service.login(req, clientIp(r), r.getHeader("X-Client-Type"));
         if (out.refreshToken() != null) {
-            s.addHeader("Set-Cookie", "refresh_token=" + out.refreshToken() + "; Path=/api/v1/auth; HttpOnly; SameSite=Lax");
+            s.addHeader("Set-Cookie", refreshCookie(out.refreshToken(), r));
         }
         return out;
     }
@@ -41,7 +41,7 @@ public class AuthController {
     public AuthDtos.LoginResponse google(@Valid @RequestBody AuthDtos.GoogleLoginRequest req, HttpServletRequest r, HttpServletResponse s) {
         var out = service.googleLogin(req, clientIp(r), r.getHeader("X-Client-Type"));
         if (out.refreshToken() != null) {
-            s.addHeader("Set-Cookie", "refresh_token=" + out.refreshToken() + "; Path=/api/v1/auth; HttpOnly; SameSite=Lax");
+            s.addHeader("Set-Cookie", refreshCookie(out.refreshToken(), r));
         }
         return out;
     }
@@ -51,17 +51,17 @@ public class AuthController {
         String raw = "ANDROID".equalsIgnoreCase(r.getHeader("X-Client-Type")) ? (body == null ? null : body.refreshToken()) : cookie;
         var out = service.refresh(raw);
         if (!"ANDROID".equalsIgnoreCase(r.getHeader("X-Client-Type"))) {
-            s.addHeader("Set-Cookie", "refresh_token=" + out.refreshToken() + "; Path=/api/v1/auth; HttpOnly; SameSite=Lax");
+            s.addHeader("Set-Cookie", refreshCookie(out.refreshToken(), r));
             return new AuthDtos.LoginResponse(out.accessToken(), null, out.expiresAt(), out.userId(), out.email(), out.roles(), out.permissions(), out.preferredVersion());
         }
         return out;
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@RequestBody(required = false) AuthDtos.RefreshRequest body, @CookieValue(name = "refresh_token", required = false) String cookie, @AuthenticationPrincipal AuthPrincipal principal, HttpServletResponse s) {
+    public ResponseEntity<Void> logout(@RequestBody(required = false) AuthDtos.RefreshRequest body, @CookieValue(name = "refresh_token", required = false) String cookie, @AuthenticationPrincipal AuthPrincipal principal, HttpServletRequest r, HttpServletResponse s) {
         String raw = cookie != null ? cookie : (body == null ? null : body.refreshToken());
         service.logout(raw, principal == null ? null : UUID.fromString(principal.userId()));
-        s.addHeader("Set-Cookie", "refresh_token=; Path=/api/v1/auth; Max-Age=0; HttpOnly; SameSite=Lax");
+        s.addHeader("Set-Cookie", refreshCookie("", r) + "; Max-Age=0");
         return ResponseEntity.noContent().build();
     }
 
@@ -70,8 +70,14 @@ public class AuthController {
         return service.me(UUID.fromString(p.userId()));
     }
 
+    private String refreshCookie(String token, HttpServletRequest request) {
+        boolean secure = request != null && request.isSecure();
+        return "refresh_token=" + token + "; Path=/api/v1/auth; HttpOnly; SameSite=Lax" + (secure ? "; Secure" : "");
+    }
+
     private String clientIp(HttpServletRequest r) {
-        String x = r.getHeader("X-Forwarded-For");
-        return x == null || x.isBlank() ? r.getRemoteAddr() : x.split(",")[0].trim();
+        // X-Forwarded-For is attacker-controlled unless a trusted proxy sanitizes it.
+        // Use the servlet remote address for rate-limit identity.
+        return r.getRemoteAddr();
     }
 }

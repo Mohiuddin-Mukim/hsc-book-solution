@@ -23,14 +23,6 @@ public final class CommerceRepository {
         return body(api.plans().execute());
     }
 
-    public CommerceModels.Checkout checkout(String planId, String key) throws Exception {
-        return body(api.checkout(Map.of("planId", planId, "idempotencyKey", key)).execute());
-    }
-
-    public CommerceModels.ManualPortalCreate manualPaymentPortal(String planId) throws Exception {
-        return body(api.manualPaymentPortal(Map.of("planId", planId)).execute());
-    }
-
     public List<CommerceModels.Order> orders() throws Exception {
         return body(api.orders().execute());
     }
